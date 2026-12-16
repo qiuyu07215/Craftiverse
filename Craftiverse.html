@@ -1,0 +1,4241 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#172535" />
+    <title>Craftiverse · 云上工坊</title>
+    <style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --ink: #101a28;
+  --panel: #202f40;
+  --recess: #152231;
+  --line: #3b4e60;
+  --soft: #adbfce;
+  --white: #f6f5e7;
+  --gold: #ffda85;
+  --mint: #94e69f;
+  font:
+    15px/1.55 'Microsoft YaHei UI',
+    'PingFang SC',
+    system-ui,
+    sans-serif;
+  color: var(--white);
+}
+body {
+  margin: 0;
+  background: #244960;
+  overflow: hidden;
+}
+#sky {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  image-rendering: pixelated;
+  z-index: -1;
+}
+main {
+  height: 100vh;
+  height: 100dvh;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: #41576c;
+  box-shadow:
+    inset 0 2px #ffffff24,
+    inset 0 -3px #101c304d;
+  text-shadow: 0 1px #0006;
+  font-weight: 600;
+  transition:
+    filter 0.1s,
+    transform 0.1s;
+  touch-action: manipulation;
+}
+button:not(:disabled):hover {
+  filter: brightness(1.22);
+  border-color: #98bac8;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+button:not(:disabled):active {
+  transform: translateY(2px);
+  filter: brightness(0.93);
+}
+button:disabled {
+  color: #91a3b3;
+  cursor: default;
+  background: #2c3c4d;
+  box-shadow: none;
+  border-color: #233240;
+  text-shadow: none;
+}
+button.green,
+.on {
+  background: #458043;
+  color: #faffed;
+  box-shadow:
+    inset 0 2px #8cc664,
+    inset 0 -4px #2e5e3c;
+}
+button.green:not(:disabled):hover,
+.on:not(:disabled):hover {
+  border-color: #b4ef8d;
+}
+button.danger {
+  color: #ffbaa6;
+}
+button.danger:not(:disabled):hover {
+  background: #834242;
+}
+button.flat,
+.link {
+  box-shadow: none;
+  border: 1px solid transparent;
+  background: transparent;
+  font-weight: 500;
+  padding: 4px 7px;
+}
+button.flat:not(:disabled):hover,
+.link:hover {
+  background: #ffffff12;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  background: var(--recess);
+  border: 2px solid var(--ink);
+  border-bottom-color: #4e6275;
+  border-radius: 3px;
+  padding: 9px 12px;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 1.16rem;
+  letter-spacing: 1px;
+}
+h3 {
+  font-size: 1.3rem;
+}
+p {
+  color: #cfdae4;
+  margin: 10px 0;
+}
+em,
+small,
+.heading > span,
+#saved {
+  font-size: 0.84rem;
+  font-style: normal;
+  color: var(--soft);
+  font-weight: 400;
+}
+small {
+  display: block;
+  margin: 3px 0;
+}
+em {
+  color: var(--mint);
+}
+.warn {
+  color: #ffc286;
+}
+.pixel {
+  image-rendering: pixelated;
+  object-fit: contain;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.lg {
+  width: 42px;
+  height: 42px;
+}
+.xl {
+  width: 60px;
+  height: 60px;
+}
+.huge {
+  width: 90px;
+  height: 90px;
+}
+.row,
+.heading,
+.actions,
+nav,
+.split,
+header,
+.brandSmall,
+.name,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row {
+  text-align: left;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stack {
+  display: grid;
+  gap: 9px;
+  margin: 15px 0;
+}
+.heading,
+footer {
+  justify-content: space-between;
+}
+.actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.actions:empty,
+#filters:empty {
+  display: none;
+}
+.scroll,
+.dialogBody {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #566c7e #142130;
+  overflow-anchor: none;
+}
+.home {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(30px, 8vh, 100px);
+  transform: translateY(-2.4vh);
+}
+.brand {
+  text-align: center;
+}
+#logo {
+  width: min(72vw, 890px, 118vh);
+  image-rendering: pixelated;
+  display: block;
+  filter: drop-shadow(0 6px 0 #1424354a);
+}
+.subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  letter-spacing: 0.33em;
+  font-weight: 900;
+  font-size: clamp(16px, 2.4vh, 24px);
+  color: #fffbdc;
+  text-shadow:
+    0 2px #18283a,
+    2px 0 #18283a,
+    -2px 0 #18283a,
+    0 -2px #18283a,
+    0 4px 2px #18283a;
+}
+.subtitle:before,
+.subtitle:after {
+  content: '';
+  width: clamp(45px, 6vw, 95px);
+  height: 3px;
+  background: #fff2b6;
+  box-shadow: 0 2px #243247;
+}
+.menu {
+  display: grid;
+  gap: 13px;
+  width: min(84vw, 370px);
+}
+.menu button {
+  height: clamp(46px, 7.1vh, 65px);
+  font-size: 19px;
+  letter-spacing: 2px;
+  gap: 12px;
+  color: #fffbea;
+  border: 3px solid #112232;
+  border-radius: 4px;
+  background: #3d5365;
+  text-shadow: 0 2px #192738;
+  font-weight: 700;
+  box-shadow:
+    inset 0 3px #8295a1,
+    inset 3px 0 #667c8c,
+    inset -3px 0 #344453,
+    inset 0 -6px #263746,
+    0 4px #10263257;
+}
+.menu .primary {
+  font-size: 21px;
+}
+.menu .green {
+  background: #559c42;
+  box-shadow:
+    inset 0 4px #a8e872,
+    inset 4px 0 #77bd4c,
+    inset -4px 0 #437637,
+    inset 0 -7px #326137,
+    0 4px #10263257;
+  text-shadow: 0 2px #214830;
+}
+.menu button:hover {
+  transform: translateY(-2px);
+}
+.play {
+  border-left: 16px solid #fffbe0;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  filter: drop-shadow(0 2px #224e2d);
+}
+.split button {
+  flex: 1;
+  font-size: 17px;
+  letter-spacing: 1px;
+}
+footer {
+  position: absolute;
+  inset: auto 0 0;
+  color: #fffdeb;
+  font-size: 14px;
+  padding: 28px 24px 13px;
+  background: linear-gradient(transparent, #081727ba);
+  text-shadow: 1px 2px #101b26;
+}
+.panel,
+dialog {
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 2px #516575,
+    inset 2px 0 #394b5a,
+    inset -2px 0 #253549,
+    inset 0 -3px #192739,
+    0 4px 0 #07101d55;
+  border-radius: 6px;
+}
+.shell,
+.game {
+  background: #10213666;
+  padding: clamp(10px, 3vh, 32px);
+}
+.shell {
+  display: grid;
+  place-items: center;
+}
+.sheet,
+dialog {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 740px);
+  max-height: 100%;
+  min-height: 0;
+}
+.sheet {
+  height: min(100%, 680px);
+}
+.sheet > .heading h2,
+dialog > .heading h2 {
+  font-size: 1.4rem;
+  color: var(--gold);
+}
+.sheetBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 12px;
+}
+.sheet > .actions button,
+.actions.secondary button {
+  flex: 1;
+}
+.sheet > .actions button {
+  min-height: 44px;
+}
+.worlds,
+.pools .scroll {
+  flex: 1;
+  padding: 7px;
+  background: var(--recess);
+  border: 2px solid var(--ink);
+}
+.empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  height: 100%;
+  text-align: center;
+}
+.empty p {
+  margin-bottom: 20px;
+}
+.world,
+.packrow {
+  width: 100%;
+  padding: 12px;
+  justify-content: start;
+  margin-bottom: 6px;
+  background: #293b4d;
+  border: 2px solid #394b5c;
+  box-shadow: none;
+}
+.world.selected {
+  border-color: var(--gold);
+  background: #38495a;
+}
+.world b,
+.packrow b {
+  font-size: 16px;
+}
+.big {
+  width: min(100%, 1040px);
+  height: min(100%, 780px);
+}
+.name {
+  white-space: nowrap;
+}
+.presets {
+  justify-content: start;
+  gap: 5px;
+}
+.presets button {
+  font-size: 14px;
+}
+.pools,
+.catalog {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+.pools > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 7px;
+}
+.packrow em {
+  margin-left: 5px;
+}
+.packrow strong {
+  font-size: 23px;
+  color: var(--gold);
+}
+.fixed {
+  opacity: 0.78;
+}
+.catalog {
+  grid-auto-rows: min-content;
+  align-content: start;
+}
+dialog {
+  margin: auto;
+  color: inherit;
+  width: min(92vw, 500px);
+  max-height: 88dvh;
+}
+dialog:not([open]) {
+  display: none;
+}
+dialog::backdrop {
+  background: #09131fd4;
+}
+dialog.wide {
+  width: min(92vw, 850px);
+}
+.close {
+  min-height: 30px;
+  width: 34px;
+  font-size: 22px;
+  padding: 0;
+}
+.option,
+.step {
+  background: var(--recess);
+  padding: 10px;
+  margin: 5px 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.step.current {
+  border-color: var(--gold);
+}
+.step .flat {
+  color: var(--gold);
+}
+.preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 6px;
+}
+.preview > div {
+  background: var(--recess);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+}
+#toast,
+.float {
+  position: fixed;
+  pointer-events: none;
+  z-index: 10;
+  font-weight: 600;
+  text-shadow: 1px 1px #1e2633;
+}
+#toast {
+  bottom: 6%;
+  left: 50%;
+  transform: translate(-50%, 10px);
+  border-radius: 4px;
+  padding: 9px 18px;
+  color: var(--gold);
+  background: #101928f5;
+  border: 1px solid #6e7e8e;
+  opacity: 0;
+  transition: 0.15s;
+  max-width: 92vw;
+  width: max-content;
+}
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.float {
+  animation: fly 0.7s forwards;
+  color: #ffeb8c;
+  font-size: 17px;
+  text-shadow:
+    1px 1px 2px black,
+    -1px -1px 2px black;
+}
+@keyframes fly {
+  to {
+    opacity: 0;
+    transform: translateY(-43px);
+  }
+}
+.still * {
+  transition: none !important;
+}
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(8px, 1.5vw, 24px) max(12px, calc((100vw - 1500px) / 2));
+  background: #13243950;
+}
+header {
+  padding: 8px 14px;
+  gap: 15px;
+}
+.brandSmall {
+  font-size: 19px;
+  letter-spacing: 0.5px;
+  color: var(--gold);
+}
+.brandSmall img {
+  width: 33px;
+  height: 33px;
+}
+#worldLabel {
+  border-left: 1px solid #4f6272;
+  padding-left: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 32vw;
+}
+#columns {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) minmax(420px, 1.8fr) minmax(260px, 1.08fr);
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+}
+#columns > *,
+aside,
+#bag {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+#left,
+#goal,
+#bag {
+  padding: 12px;
+}
+#mobile {
+  display: none;
+}
+#areas,
+#content,
+#items,
+#bag {
+  flex: 1;
+}
+#areas {
+  margin: 10px 0;
+  padding-right: 3px;
+}
+.area {
+  position: relative;
+  margin: 0 0 7px;
+  width: 100%;
+  padding: 10px 9px;
+  min-height: 72px;
+  touch-action: pan-y;
+  user-select: none;
+  overflow: hidden;
+  background: linear-gradient(115deg, #355a45, #253e3a);
+  border: 2px solid #13212d;
+}
+.area b {
+  font-size: 16px;
+}
+.area small {
+  color: #c3d9cf;
+}
+.area:disabled {
+  opacity: 0.62;
+}
+.area:disabled .pixel {
+  filter: grayscale(0.8);
+}
+.area span:last-of-type {
+  color: var(--gold);
+  font-size: 16px;
+}
+.a1,
+.a3 {
+  background: linear-gradient(115deg, #73613d, #494539);
+}
+.a2,
+.a4 {
+  background: linear-gradient(115deg, #53647a, #2d4055);
+}
+.a5,
+.a8 {
+  background: linear-gradient(115deg, #7c4141, #482d3d);
+}
+.a6,
+.a9 {
+  background: linear-gradient(115deg, #265f77, #233848);
+}
+.a7 {
+  background: linear-gradient(115deg, #644a82, #3b2e52);
+}
+.area:active:not(:disabled) i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--mint);
+  animation: mine 0.33s linear infinite;
+}
+@keyframes mine {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+#food {
+  display: grid;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+#food button {
+  font-size: 13px;
+}
+nav {
+  gap: 0;
+}
+nav button {
+  flex: 1;
+  border-radius: 0;
+  border: 0;
+  min-height: 48px;
+  box-shadow: none;
+  background: #192636;
+  color: var(--soft);
+  font-size: 16px;
+}
+nav button.on {
+  box-shadow: inset 0 -3px var(--gold);
+  background: #304256;
+  color: var(--gold);
+}
+#filters {
+  display: flex;
+  gap: 5px;
+  padding: 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+#filters button,
+.batch,
+.control button {
+  font-size: 13px;
+  padding: 4px 9px;
+  min-height: 31px;
+}
+#filters .pixel {
+  width: 20px;
+  height: 20px;
+}
+#content {
+  padding: 10px;
+  background: #162231;
+  margin: 0 4px 5px;
+}
+.recipe,
+.control {
+  background: #26384a;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+.recipe:last-child {
+  margin-bottom: 0;
+}
+.recipe .row {
+  gap: 7px;
+}
+.recipe.ready {
+  border-color: #577560;
+  background: #2b4147;
+}
+.recipe.locked,
+.recipe.done {
+  background: #203040;
+}
+.locked b {
+  color: var(--soft);
+}
+.recipe button:not(.chip) {
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.recipe small {
+  line-height: 1.45;
+}
+.costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.chip {
+  font-size: 12px;
+  min-height: 26px;
+  padding: 2px 6px;
+  background: #162535;
+  border: 1px solid #14202d;
+  box-shadow: none;
+  gap: 3px;
+  font-weight: 500;
+}
+.chip .pixel {
+  width: 21px;
+  height: 21px;
+}
+.short {
+  color: #ffc39a;
+}
+.enough {
+  color: #a2e9aa;
+}
+.bar {
+  height: 7px;
+  background: #101c29;
+  overflow: hidden;
+  margin: 9px 0 3px;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: #70c88a;
+}
+.bar.gold i {
+  background: #ffc469;
+}
+.control {
+  background: #203846;
+  line-height: 2;
+}
+.control .actions {
+  justify-content: start;
+  gap: 5px;
+  margin: 7px 0;
+}
+.control .row {
+  margin: 6px 0;
+}
+.control small {
+  line-height: 1.65;
+  color: #bed0d8;
+}
+aside {
+  gap: 12px;
+}
+#goal {
+  background: #273747;
+}
+#goal h3,
+#goal > .flat {
+  color: var(--gold);
+}
+#goal p,
+.hint {
+  font-size: 14px;
+  color: #ced9df;
+}
+#goal > .flat {
+  font-size: 14px;
+  background: #192938;
+  width: 100%;
+}
+#goal .link {
+  min-height: 20px;
+}
+#search {
+  margin: 10px 0;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+#items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  gap: 5px;
+  align-content: start;
+}
+.stock {
+  background: #162432;
+  box-shadow: none;
+  justify-content: start;
+  font-size: 13px;
+  font-weight: 400;
+  border: 1px solid #152130;
+  gap: 3px;
+  padding: 4px;
+}
+.stock b {
+  margin-left: auto;
+  color: var(--gold);
+}
+.scene {
+  display: block;
+  width: 100%;
+  max-height: 165px;
+  image-rendering: pixelated;
+  object-fit: cover;
+  margin-bottom: 9px;
+  border: 2px solid var(--ink);
+}
+#result {
+  color: var(--gold);
+  font-size: 13px;
+  text-align: center;
+}
+.meter {
+  margin: 18px 5px;
+  height: 23px;
+  background: linear-gradient(90deg, #703f47 34%, #5ca150 34% 66%, #703f47 66%);
+  position: relative;
+}
+#cursor {
+  position: absolute;
+  width: 5px;
+  top: -5px;
+  height: 33px;
+  background: white;
+}
+.full {
+  width: 100%;
+}
+.confetti {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+}
+dialog:has(.confetti) {
+  overflow: hidden;
+}
+.projected {
+  border-bottom: 1px solid var(--line);
+  padding: 5px;
+}
+.projected b {
+  min-width: 75px;
+  text-align: right;
+}
+.packnames,
+.forecast {
+  color: var(--gold);
+}
+.recipe .warn .link {
+  font-size: 13px;
+  color: #addaea;
+  min-height: 24px;
+  padding: 0 4px;
+}
+.preview button {
+  padding: 4px;
+  font-size: 13px;
+  justify-content: start;
+  text-align: left;
+  background: var(--recess);
+  box-shadow: none;
+}
+.town {
+  display: block;
+  image-rendering: pixelated;
+  width: 100%;
+  max-height: clamp(60px, 13vh, 130px);
+  object-fit: cover;
+  object-position: center 74%;
+  border: 2px solid #152332;
+  margin-bottom: 8px;
+}
+.trail {
+  background: #1e3040;
+  padding: 14px;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  margin-top: 14px;
+}
+.trail b {
+  color: var(--gold);
+}
+.trail .row {
+  padding: 4px 8px;
+  border-left: 2px solid var(--line);
+  margin-top: 4px;
+  font-size: 14px;
+}
+.trail .current {
+  border-color: var(--gold);
+  background: #374852;
+  color: var(--white);
+}
+@media (max-height: 670px) {
+  .town {
+    display: none;
+  }
+}
+@media (max-width: 660px) {
+  #sky {
+    object-fit: cover;
+  }
+}
+@media (max-width: 1000px) {
+  #columns {
+    grid-template-columns: 240px minmax(330px, 1fr) 210px;
+    gap: 6px;
+  }
+  .game {
+    padding: 6px;
+    gap: 6px;
+  }
+  #left,
+  #bag,
+  #goal {
+    padding: 8px;
+  }
+  .recipe {
+    padding: 7px;
+  }
+  #filters {
+    padding: 6px;
+    gap: 4px;
+  }
+  #filters button {
+    padding: 4px 6px;
+  }
+  .lg {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 820px), (max-height: 510px) {
+  #mobile {
+    display: flex;
+  }
+  #columns {
+    display: block;
+  }
+  #columns > * {
+    height: 100%;
+  }
+  #columns:not([data-view='gather']) #left,
+  #columns:not([data-view='craft']) #center,
+  #columns:not([data-view='bag']) aside {
+    display: none;
+  }
+  #saved,
+  .brandSmall b {
+    display: none;
+  }
+  header {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  header button.flat {
+    font-size: 13px;
+  }
+  #worldLabel {
+    padding-left: 6px;
+  }
+  nav button {
+    min-height: 38px;
+    font-size: 14px;
+    padding: 5px;
+  }
+  #areas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+    gap: 6px;
+    align-content: start;
+  }
+  .area {
+    margin: 0;
+  }
+  .sheet,
+  dialog {
+    padding: 12px;
+    gap: 10px;
+  }
+  .pools,
+  .catalog {
+    grid-template-columns: 1fr;
+  }
+  .pools {
+    grid-template-rows: 1fr 1fr;
+    gap: 7px;
+  }
+  .pools .heading h2 {
+    font-size: 14px;
+  }
+  .packrow {
+    padding: 6px;
+    margin-bottom: 4px;
+  }
+  .packrow b {
+    font-size: 14px;
+  }
+  .sheetBody {
+    gap: 6px;
+  }
+  .actions {
+    gap: 4px;
+  }
+  .actions button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .shell {
+    padding: 7px;
+  }
+  #logo {
+    width: 91vw;
+  }
+  .start {
+    gap: 7vh;
+  }
+  .menu {
+    width: min(78vw, 360px);
+  }
+  footer {
+    font-size: 12px;
+    padding: 15px 10px 6px;
+  }
+  #content {
+    padding: 6px;
+  }
+  .secondary button {
+    white-space: nowrap;
+  }
+  .world {
+    padding: 7px;
+  }
+}
+@media (max-height: 570px) {
+  .start {
+    gap: 3vh;
+  }
+  #logo {
+    max-width: 87vh;
+  }
+  .menu {
+    gap: 5px;
+  }
+  .menu button,
+  .menu .primary {
+    height: 40px;
+    font-size: 15px;
+  }
+  .subtitle {
+    font-size: 13px;
+  }
+  .sheetBody,
+  .sheet,
+  aside {
+    overflow: auto;
+  }
+  .sheetBody,
+  .pools,
+  #bag {
+    flex-shrink: 0;
+    flex-basis: auto;
+  }
+  .pools {
+    min-height: 425px;
+  }
+  #bag {
+    min-height: 235px;
+  }
+  .worlds {
+    min-height: 185px;
+  }
+}
+@media (max-width: 390px) {
+  .sheet {
+    padding: 8px;
+  }
+  .actions button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  .recipe .lg {
+    width: 30px;
+    height: 30px;
+  }
+  .recipe .row {
+    gap: 4px;
+  }
+  .recipe button:not(.chip) {
+    padding: 4px 6px;
+  }
+  .sheet > .heading h2 {
+    font-size: 18px;
+  }
+  .menu button {
+    font-size: 16px;
+  }
+}
+
+</style>
+  <!--
+MIT License
+
+Copyright (c) 2026 Craftiverse contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+</head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <main id="app"></main>
+    <dialog id="dialog"></dialog>
+    <div id="toast" role="status"></div>
+    <input hidden type="file" accept=".json,application/json" id="loadfile" />
+    <input hidden type="file" accept="image/png" multiple id="textures" />
+    <input hidden type="file" webkitdirectory multiple id="folder" />
+    <noscript>请启用 JavaScript 以运行 Craftiverse。</noscript>
+    <script>
+'use strict';
+const CV = (() => {
+  const packs = {
+    create: ['机械动力', '传动', 'wheel', '用水轮带动辊压机与粉碎轮。调整齿轮比，在转速与应力之间取舍。'],
+    ae: ['应用能源 2', '网络', 'cpu', '压印处理器、铺设 ME 网络，给样板供应器下达批量合成订单。'],
+    mek: ['通用机械', '精炼', 'oxygen', '风力发电、电解制氧、净化矿物。从两倍富集升级至四倍处理线。'],
+    thermal: ['热力系列', '能源', 'cell', '燃煤发电，用 RF 驱动磨粉机与红石炉，升级增幅组件。'],
+    farm: ['农夫乐事', '农业', 'pot', '堆肥熟化、种植蔬菜、切配炖煮，用热餐加快全岛生产。'],
+    calamity: ['灾厄', '挑战', 'sigil', '合成召唤物，挑战三位首领，抓住时机积攒怒气，收集遗物。'],
+    ice: ['冰与火之歌', '驯养', 'fireEgg', '探索龙巢，选择孵化环境，饲养冰火双龙，让龙息点燃锻炉。'],
+  };
+  const names = {
+    wood: '原木',
+    plank: '木板',
+    stick: '木棍',
+    stone: '圆石',
+    coal: '煤炭',
+    ore: '铁矿石',
+    iron: '铁锭',
+    dust: '红石粉',
+    grain: '小麦',
+    bread: '面包',
+    gem: '钻石',
+    glass: '玻璃',
+    sand: '沙子',
+    crystal: '下界石英',
+    gold: '金锭',
+    brick: '石砖',
+    gear: '齿轮',
+    circuit: '红石电路',
+    star: '星核',
+    rf: '能量 RF',
+    sheet: '铁板',
+    alloy: '精密合金',
+    frame: '装配底板',
+    module: '精密构件',
+    salt: '盐',
+    hcl: '氯化氢',
+    shard: '晶片',
+    hydrogen: '氢气',
+    chlorine: '氯气',
+    chip: '逻辑处理器',
+    oxygen: '氧气',
+    clump: '碎块',
+    dirty: '污浊粉',
+    powder: '铁粉',
+    slag: '矿渣',
+    veg: '蔬菜',
+    cut: '蔬菜丁',
+    soup: '田园炖菜',
+    compost: '有机肥',
+    soil: '沃土',
+    scale: '龙鳞',
+    fireEgg: '火龙蛋',
+    iceEgg: '冰龙蛋',
+    fire: '火龙',
+    frost: '冰龙',
+    steel: '龙钢',
+    fang: '蚁狮颚',
+    sigil: '沙漠吊坠',
+    pearl: '海洋棱晶',
+    eye: '星辉碎片',
+    heart: '熔岩之心',
+  };
+  const milestones = {
+    create: 'train',
+    ae: 'drive',
+    mek: 'factory',
+    thermal: 'augment',
+    farm: 'feast',
+    calamity: 'relic',
+    ice: 'spire',
+  };
+  const stages = [
+    ['荒野求生', 'bench', '从林地收集 2 个原木，合成木板，建造工作台。'],
+    ['石器时代', 'kiln', '制作木镐，进入石场。积攒 8 个圆石砌成熔炉。'],
+    ['铁器工坊', 'shop', '制作石镐开采矿脉。用煤炭冶炼铁锭，组装工坊。'],
+    ['动力时代', 'grid', '建立自动采集线。制作铁镐，采集红石，接通电网。'],
+    ['精密工业', 'portal', '开采深层矿洞，组装电路，开启星界传送门。'],
+    ['星界远征', 'beacon', '提炼星核，点亮信标，让所有生产线加速。'],
+    ['群岛复兴', 'city', '让生产线持续运转，建成云上之城。'],
+    ['自由建造', null, '云上之城已落成。继续扩建工厂，完成拓展目标。'],
+  ];
+  const recipes = [],
+    byId = {},
+    machines = [];
+  let group = 'base';
+  function add(id, name, cost, need = '', desc = '', n = 1, type = 'build', max = 1) {
+    if (name) names[id] = name;
+    const r = { id, cost, need: need ? need.split(' ') : [], desc, n, type, max, pack: group };
+    recipes.push(r);
+    byId[id] = r;
+    return r;
+  }
+  function item(id, cost, need = '', n = 1, desc = '') {
+    return add(id, null, cost, need, desc, n, 'item', Infinity);
+  }
+  function machine(id, name, cost, need, time, input, output, desc = '', max = 8) {
+    const r = add(id, name, cost, need, desc, 1, 'machine', max);
+    Object.assign(r, { time, input, output });
+    machines.push(r);
+    return r;
+  }
+  item('plank', { wood: 1 }, '', 4);
+  add('bench', '工作台', { plank: 6 }, '', '解锁工具与基础加工');
+  item('stick', { plank: 2 }, 'bench', 4);
+  add('pick', '木镐', { plank: 3, stick: 2 }, 'bench', '开放石场与河滩');
+  add('axe', '石斧', { stone: 3, stick: 2 }, 'pick', '每次手动伐木额外获得 2 原木');
+  add('stonePick', '石镐', { stone: 3, stick: 2 }, 'pick', '开放矿脉，提升石场产量');
+  add('kiln', '熔炉', { stone: 8 }, 'pick', '解锁烧炼');
+  item('iron', { ore: 2, coal: 1 }, 'kiln', 2);
+  item('glass', { sand: 2, coal: 1 }, 'kiln', 2);
+  item('brick', { stone: 3, coal: 1 }, 'kiln', 3);
+  item('bread', { grain: 3 }, 'bench', 1, '在采集区食用，手动产量翻倍 45 秒');
+  add('shop', '铁匠工坊', { iron: 4, plank: 8, stone: 6 }, 'kiln', '开放自动化设备');
+  add('ironPick', '铁镐', { iron: 3, stick: 2 }, 'shop', '开放红石峡谷，提升矿脉产量');
+  item('gear', { iron: 2, plank: 2 }, 'shop', 2);
+  machine('logger', '伐木场', { plank: 8, iron: 2 }, 'shop', 4, {}, { wood: 2 });
+  machine('quarry', '采石场', { stone: 10, gear: 1 }, 'shop', 5, {}, { stone: 3, sand: 1 });
+  machine('mine', '矿井', { gear: 2, plank: 6 }, 'shop', 6, {}, { ore: 2, coal: 2 });
+  machine('field', '麦田', { wood: 4, stone: 3 }, 'bench', 5, {}, { grain: 2 });
+  machine('mill', '锯木厂', { gear: 1, stone: 4 }, 'logger', 4, { wood: 1 }, { plank: 4 });
+  machine('smelt', '高炉', { iron: 4, stone: 8 }, 'mine', 6, { ore: 2, coal: 1 }, { iron: 2 });
+  item('circuit', { dust: 3, iron: 1, glass: 1 }, 'ironPick');
+  add('grid', '红石电网', { circuit: 3, gear: 3, brick: 6 }, 'ironPick', '开放深层矿洞和电力设备');
+  machine('redMine', '红石钻机', { circuit: 2, gear: 2 }, 'grid', 6, {}, { dust: 4 });
+  machine('deep', '深层矿井', { circuit: 4, gem: 2, brick: 8 }, 'grid', 10, {}, { gem: 1, gold: 2 });
+  machine('brickworks', '砖窑', { iron: 5, brick: 6 }, 'grid', 6, { stone: 3, coal: 1 }, { brick: 3 });
+  machine('glassworks', '玻璃厂', { iron: 6, glass: 4 }, 'grid', 6, { sand: 2, coal: 1 }, { glass: 2 });
+  machine(
+    'press',
+    '电路工厂',
+    { circuit: 4, gear: 4 },
+    'grid',
+    8,
+    { dust: 3, iron: 1, glass: 1 },
+    { circuit: 1 },
+  );
+  add('portal', '星界传送门', { gem: 8, gold: 10, circuit: 8, glass: 10 }, 'grid', '开放星界裂隙');
+  machine('starMine', '星界采集器', { crystal: 8, circuit: 6 }, 'portal', 6, {}, { crystal: 3 });
+  item('star', { gem: 2, crystal: 6, gold: 4, circuit: 2 }, 'portal');
+  machine('fusion', '星核聚合器', { star: 2, gear: 10 }, 'portal', 14, byId.star.cost, { star: 1 });
+  add('beacon', '星际信标', { star: 6, glass: 24, iron: 32 }, 'portal', '所有设备速度 +50%');
+  add(
+    'city',
+    '云上之城',
+    { star: 24, brick: 90, glass: 80, plank: 160, iron: 120 },
+    'beacon',
+    '完成主线，开启自由建造',
+  );
+  group = 'create';
+  machine('wheel', '水轮', { plank: 12, stone: 4 }, 'pick', 1, {}, {}, '每座提供 256 SU 应力容量');
+  machine(
+    'roller',
+    '机械辊压机',
+    { iron: 4, gear: 2 },
+    'wheel shop',
+    6,
+    { iron: 1 },
+    { sheet: 1 },
+    '负载 8 SU/RPM',
+  );
+  machine(
+    'crush',
+    '粉碎轮',
+    { sheet: 3, gear: 4, stone: 10 },
+    'roller',
+    5,
+    { ore: 1 },
+    { powder: 2 },
+    '负载 12 SU/RPM',
+  );
+  item('ironDust', { powder: 2, coal: 1 }, 'kiln', 2);
+  names.ironDust = '铁粉烧炼';
+  byId.ironDust.out = 'iron';
+  machine(
+    'fan',
+    '鼓风机熔炼线',
+    { sheet: 3, gear: 2, brick: 4 },
+    'roller',
+    5,
+    { powder: 2 },
+    { iron: 2 },
+    '负载 4 SU/RPM',
+  );
+  machine(
+    'mixer',
+    '动力搅拌器',
+    { sheet: 4, gear: 2 },
+    'roller',
+    7,
+    { sheet: 1, dust: 2 },
+    { alloy: 1 },
+    '负载 4 SU/RPM',
+  );
+  machine(
+    'deployer',
+    '机械手',
+    { alloy: 2, sheet: 4, gear: 2 },
+    'mixer',
+    5,
+    { sheet: 1, gear: 1 },
+    { frame: 1 },
+    '负载 4 SU/RPM',
+  );
+  machine(
+    'assembly',
+    '顺序装配线',
+    { alloy: 3, circuit: 2 },
+    'deployer grid',
+    8,
+    { frame: 1, alloy: 1, dust: 2 },
+    { module: 1 },
+    '负载 8 SU/RPM',
+  );
+  add('train', '物流列车', { module: 4, sheet: 4, gear: 6 }, 'assembly', '所有设备速度 +30%');
+  group = 'ae';
+  item('chip', { gold: 1, dust: 4, iron: 2 }, 'grid', 1, '压印逻辑处理器');
+  add('network', 'ME 控制器', { chip: 3, glass: 4 }, 'grid', '提供 8 个频道，内置基础供能');
+  add('cpu', '合成处理器', { chip: 2, iron: 4 }, 'network', '每个 CPU 支持一个并行订单', 1, 'build', 4);
+  add('provider', '样板供应器', { chip: 1, glass: 2 }, 'cpu', '每台增加一种可并行执行的样板', 1, 'build', 4);
+  add('drive', 'ME 存储元件', { chip: 3, gem: 2 }, 'provider', '解锁递归合成，订单上限提高到 128');
+  add('dense', '致密线缆', { chip: 4, circuit: 4, crystal: 8 }, 'network portal', '将网络扩展至 32 频道');
+  add('bus', 'ME 输出总线', { chip: 2, glass: 4 }, 'drive', '占用 1 个频道，按指定库存自动补货');
+  group = 'mek';
+  machine('wind', '风力发电机', { gear: 3, iron: 6 }, 'grid', 2, {}, { rf: 20 });
+  machine(
+    'enrich',
+    '富集仓',
+    { circuit: 2, iron: 4 },
+    'grid',
+    4,
+    { ore: 1, rf: 10 },
+    { powder: 2 },
+    '基础两倍线，可切换为净化线',
+  );
+  machine(
+    'split',
+    '电解分离器',
+    { glass: 6, circuit: 2 },
+    'grid',
+    3,
+    { rf: 10 },
+    { oxygen: 2, hydrogen: 4 },
+    '自动取水电解',
+  );
+  machine(
+    'purify',
+    '净化仓',
+    { iron: 8, circuit: 3 },
+    'split',
+    4,
+    { ore: 1, oxygen: 2, rf: 12 },
+    { clump: 3 },
+  );
+  machine('crusher', '破碎机', { gear: 4, circuit: 2 }, 'purify', 1.25, { clump: 1, rf: 3 }, { dirty: 1 });
+  machine('electric', '充能冶炼炉', { iron: 6, circuit: 2 }, 'enrich', 4, { powder: 1, rf: 5 }, { iron: 1 });
+  add('factory', '精英工厂', { iron: 36, gem: 6, circuit: 8 }, 'crusher electric', '通用机械加工速度翻倍');
+  machine(
+    'evap',
+    '热力蒸馏塔',
+    { glass: 10, iron: 12 },
+    'factory',
+    5,
+    { rf: 10 },
+    { salt: 4 },
+    '从海水中提取盐',
+  );
+  machine('brine', '盐水电解槽', { circuit: 4, iron: 6 }, 'evap', 4, { salt: 2, rf: 10 }, { chlorine: 2 });
+  machine(
+    'infuse',
+    '化学灌注器',
+    { glass: 8, circuit: 3 },
+    'brine',
+    4,
+    { chlorine: 2, hydrogen: 2, rf: 12 },
+    { hcl: 2 },
+  );
+  machine(
+    'inject',
+    '化学压射仓',
+    { circuit: 6, gem: 4 },
+    'infuse',
+    4,
+    { ore: 1, hcl: 2, rf: 20 },
+    { shard: 4 },
+    '净化仓切为晶片模式，组成四倍线',
+  );
+  group = 'thermal';
+  machine(
+    'dynamo',
+    '蒸汽能源炉',
+    { iron: 5, glass: 2 },
+    'shop',
+    5,
+    { coal: 1 },
+    { rf: 60 },
+    '自动取水，RF 全岛共享',
+  );
+  machine('pulver', '磨粉机', { gear: 3, iron: 4 }, 'dynamo', 5, { ore: 1, rf: 15 }, { powder: 2, slag: 1 });
+  machine('rfKiln', '红石炉', { iron: 6, dust: 6 }, 'dynamo', 4, { powder: 2, rf: 10 }, { iron: 2 });
+  machine(
+    'induct',
+    '感应炉',
+    { gear: 4, dust: 8 },
+    'pulver',
+    6,
+    { slag: 3, sand: 2, rf: 15 },
+    { glass: 4, gold: 1 },
+  );
+  add(
+    'augment',
+    '辅助增幅组件',
+    { gold: 4, circuit: 4 },
+    'induct',
+    '热力加工速度翻倍，耗电增加 50%（向上取整）',
+  );
+  group = 'farm';
+  item('compost', { grain: 3, wood: 1 }, 'bench');
+  machine('heap', '堆肥箱', { plank: 6 }, 'bench', 10, { compost: 1 }, { soil: 1 });
+  machine('garden', '沃土菜园', { soil: 1, plank: 4 }, 'heap', 4, {}, { veg: 3 });
+  item('cut', { veg: 2 }, 'garden', 4, '在砧板上切配');
+  machine('board', '自动砧板', { iron: 2, plank: 6 }, 'garden', 5, { veg: 2 }, { cut: 4 });
+  machine(
+    'pot',
+    '厨锅',
+    { iron: 4, brick: 3 },
+    'kiln garden',
+    8,
+    { cut: 3, grain: 2, coal: 1 },
+    { soup: 2 },
+    '食用后全岛设备速度 +50%，持续 60 秒',
+  );
+  add('feast', '长桌宴席', { soup: 8, bread: 6 }, 'pot', '热餐效果结束时自动续餐，可关闭');
+  group = 'calamity';
+  item('sigil', { fang: 2, iron: 2 }, 'shop');
+  add('tide', '潮汐护符', { pearl: 1, glass: 4 }, 'shop', '挑战第二位首领，提升怒气增幅');
+  add('astral', '星辉祭坛', { eye: 1, gem: 4 }, 'grid tide', '开启最终挑战');
+  add('relic', '灾厄圣物', { heart: 1, gold: 6 }, 'astral', '所有手动采集产量 ×3');
+  group = 'ice';
+  add('nest', '龙巢营地', { iron: 6, bread: 2 }, 'shop', '开放龙巢探索');
+  add('hatch', '孵化室', { scale: 3, brick: 6, glass: 4 }, 'nest', '选择环境孵化龙蛋');
+  add('forge', '龙息锻炉', { scale: 8, iron: 12 }, 'hatch', '成年龙将自动锻造龙钢');
+  add('spire', '双龙之塔', { steel: 10, gem: 6 }, 'forge', '双龙成年后可建造，所有采集设备产量翻倍');
+  const areas = [
+    ['林地', 'wood', '', { wood: 1 }],
+    ['草甸', 'grain', '', { grain: 2 }],
+    ['石场', 'stone', 'pick', { stone: 2 }],
+    ['河滩', 'sand', 'pick', { sand: 2 }],
+    ['矿脉', 'ore', 'stonePick', { ore: 2, coal: 2 }],
+    ['红石峡谷', 'dust', 'ironPick', { dust: 3 }],
+    ['深层矿洞', 'gem', 'grid', { gem: 1, gold: 2 }],
+    ['星界裂隙', 'crystal', 'portal', { crystal: 3 }],
+    ['沙海', 'fang', 'shop', { fang: 1 }, 'calamity'],
+    ['远古龙巢', 'scale', 'nest', { scale: 2 }, 'ice'],
+  ];
+  const bosses = [
+    ['荒漠灾虫', 'sigil', 'pearl', 16],
+    ['星辉巨像', 'tide', 'eye', 24],
+    ['熔岩领主', 'astral', 'heart', 31],
+  ];
+  function fresh(name, mods = [], id = Date.now().toString(36)) {
+    return {
+      version: 1,
+      id,
+      name,
+      mods,
+      bag: {},
+      made: {},
+      off: {},
+      reserve: {},
+      work: {},
+      buff: { bread: 0, soup: 0 },
+      orders: [],
+      stock: null,
+      rpm: 8,
+      rich: false,
+      quad: false,
+      auto: true,
+      eggs: 0,
+      dragons: { fire: 0, frost: 0 },
+      inc: null,
+      forgeTime: 0,
+      wins: 0,
+      played: 0,
+      saved: Date.now(),
+    };
+  }
+  function has(s, k) {
+    return !k || !!s.made[k];
+  }
+  function enabled(s, r) {
+    return r.pack === 'base' || s.mods.includes(r.pack);
+  }
+  function unlocked(s, r) {
+    return (
+      enabled(s, r) &&
+      r.need.every((k) => has(s, k)) &&
+      (r.id !== 'spire' || Object.values(s.dragons).every((n) => n === 4))
+    );
+  }
+  function stage(s) {
+    return stages.findIndex((a) => !a[1] || !has(s, a[1]));
+  }
+  function count(s, k) {
+    return s.bag[k] || 0;
+  }
+  function afford(s, cost) {
+    return Math.min(...Object.entries(cost).map(([k, v]) => Math.floor(count(s, k) / v)));
+  }
+  function change(s, dict, m = 1) {
+    for (const [k, n] of Object.entries(dict)) s.bag[k] = Math.min(1e9, count(s, k) + m * n);
+  }
+  function make(s, id, n = 1) {
+    const r = byId[id];
+    if (
+      !r ||
+      !unlocked(s, r) ||
+      (['cpu', 'provider', 'bus'].includes(id) && channels(s) + n > capacity(s)) ||
+      !Number.isInteger(n) ||
+      n < 1 ||
+      n > afford(s, r.cost) ||
+      n + (s.made[id] || 0) > r.max
+    )
+      return false;
+    change(s, r.cost, -n);
+    if (r.type === 'item') change(s, { [r.out || id]: r.n }, n);
+    else {
+      s.made[id] = (s.made[id] || 0) + n;
+      if (id === 'mine' || id === 'logger' || id === 'quarry') s.off[id] = false;
+    }
+    return true;
+  }
+  function yieldOf(s, i) {
+    const a = areas[i];
+    if (!a || !has(s, a[2]) || (a[4] && !s.mods.includes(a[4]))) return {};
+    const y = { ...a[3] };
+    if (i === 0 && has(s, 'axe')) y.wood += 2;
+    if (i === 2 && has(s, 'stonePick')) y.stone += 2;
+    if (i === 4 && has(s, 'ironPick')) y.ore += 2;
+    if (i === 9) y[s.eggs % 2 ? 'iceEgg' : 'fireEgg'] = 1;
+    const m = (s.buff.bread > 0 ? 2 : 1) * (has(s, 'relic') ? 3 : 1);
+    for (const k in y) y[k] *= m;
+    return y;
+  }
+  function gather(s, i) {
+    const y = yieldOf(s, i);
+    change(s, y);
+    if (y.scale) s.eggs++;
+    return y;
+  }
+  function eat(s, id) {
+    if (!['bread', 'soup'].includes(id) || !count(s, id) || s.buff[id] > 0) return false;
+    s.bag[id]--;
+    s.buff[id] = id === 'bread' ? 45 : 60;
+    return true;
+  }
+  function running(s, k) {
+    return s.off[k] ? 0 : s.made[k] || 0;
+  }
+  function stress(s) {
+    return [
+      (8 * running(s, 'roller') +
+        12 * running(s, 'crush') +
+        4 * running(s, 'mixer') +
+        4 * running(s, 'fan') +
+        4 * running(s, 'deployer') +
+        8 * running(s, 'assembly')) *
+        s.rpm,
+      256 * running(s, 'wheel'),
+    ];
+  }
+  function speed(s) {
+    return 1 + (has(s, 'beacon') ? 0.5 : 0) + (has(s, 'train') ? 0.3 : 0) + (s.buff.soup > 0 ? 0.5 : 0);
+  }
+  function available(s, cost) {
+    return Math.min(
+      ...Object.entries(cost).map(([k, v]) => Math.floor(Math.max(0, count(s, k) - (s.reserve[k] || 0)) / v)),
+    );
+  }
+  function line(s, r) {
+    let { input, output, time, id, pack } = r,
+      rate = speed(s),
+      status = '';
+    if (id === 'purify' && s.quad) {
+      input = { shard: 4, oxygen: 2, rf: 12 };
+      output = { clump: 4 };
+    }
+    if (id === 'enrich' && s.rich) {
+      input = { dirty: 1, rf: 3 };
+      output = { powder: 1 };
+      time = 1.25;
+    }
+    if (pack === 'create') {
+      const [load, cap] = stress(s);
+      if (load > cap) status = '应力过载';
+      rate *= s.rpm / 8;
+    }
+    if (pack === 'mek' && id !== 'wind' && has(s, 'factory')) rate *= 2;
+    if (pack === 'thermal' && input.rf && has(s, 'augment')) {
+      rate *= 2;
+      input = { ...input, rf: Math.ceil(input.rf * 1.5) };
+    }
+    if (!Object.keys(input).length && has(s, 'spire'))
+      output = Object.fromEntries(Object.entries(output).map(([k, v]) => [k, v * 2]));
+    if (s.off[id]) status = '已暂停';
+    const missing = Object.keys(input).find((k) => count(s, k) - (s.reserve[k] || 0) < input[k]);
+    return {
+      input,
+      output,
+      period: time / rate,
+      status:
+        status || (missing ? (count(s, missing) >= input[missing] ? '已保留' : '缺少') + names[missing] : ''),
+    };
+  }
+  function capacity(s) {
+    return has(s, 'dense') ? 32 : has(s, 'network') ? 8 : 0;
+  }
+  function channels(s) {
+    return (s.made.cpu || 0) + (s.made.provider || 0) + (s.made.bus || 0);
+  }
+  function slots(s) {
+    return Math.min(s.made.cpu || 0, s.made.provider || 0);
+  }
+  function order(s, id, n) {
+    const r = byId[id];
+    if (
+      !r ||
+      !unlocked(s, r) ||
+      r.type !== 'item' ||
+      s.orders.length >= slots(s) ||
+      !Number.isInteger(n) ||
+      n < 1 ||
+      n > (has(s, 'drive') ? 128 : 16)
+    )
+      return false;
+    s.orders.push({ id, left: n, t: 0 });
+    return true;
+  }
+  // One step of a requested pattern. Storage expansion enables subcrafts.
+  function pattern(s, id, seen = new Set()) {
+    if (seen.has(id)) return null;
+    seen.add(id);
+    const r = byId[id];
+    if (available(s, r.cost)) return id;
+    if (!has(s, 'drive')) return null;
+    for (const [k, n] of Object.entries(r.cost)) {
+      if (count(s, k) - (s.reserve[k] || 0) >= n) continue;
+      const sub =
+        recipes.find(
+          (x) => x.type === 'item' && (x.out || x.id) === k && unlocked(s, x) && available(s, x.cost),
+        ) || byId[k];
+      if (sub && sub.type === 'item' && unlocked(s, sub)) {
+        const step = pattern(s, sub.id, seen);
+        if (step) return step;
+      }
+    }
+    return null;
+  }
+  function hatch(s, type, env) {
+    if (!has(s, 'hatch') || s.inc || !['fire', 'frost'].includes(type) || s.dragons[type]) return false;
+    const egg = type === 'fire' ? 'fireEgg' : 'iceEgg';
+    if (!count(s, egg) || env !== (type === 'fire' ? 'lava' : 'water')) return false;
+    s.bag[egg]--;
+    s.inc = { type, t: 20 };
+    return true;
+  }
+  function feed(s, type) {
+    const level = s.dragons[type];
+    if (!level || level >= 4 || count(s, 'bread') < level) return false;
+    s.bag.bread -= level;
+    s.dragons[type]++;
+    return true;
+  }
+  function tick(s, dt = 0.25) {
+    s.played += dt;
+    for (const k in s.buff) s.buff[k] = Math.max(0, s.buff[k] - dt);
+    if (s.auto && has(s, 'feast') && !s.buff.soup && available(s, { soup: 1 })) eat(s, 'soup');
+    for (const id of Object.keys(s.made)) {
+      const r = byId[id];
+      if (!r || r.type !== 'machine' || id === 'wheel') continue;
+      const { input, output, period, status } = line(s, r);
+      if (status) continue;
+      let p = (s.work[id] || 0) + (dt * s.made[id]) / period;
+      const n = Math.min(Math.floor(p + 1e-9), available(s, input));
+      if (n > 0) {
+        change(s, input, -n);
+        change(s, output, n);
+        p -= n;
+      }
+      s.work[id] = Math.max(0, p % 1);
+    }
+    if (s.stock && s.orders.length < slots(s) && !s.orders.some((o) => o.id === s.stock.id)) {
+      const r = byId[s.stock.id];
+      const deficit = s.stock.n - count(s, r.out || r.id);
+      if (deficit > 0) order(s, r.id, Math.min(128, Math.ceil(deficit / r.n)));
+    }
+    for (const o of s.orders) {
+      o.t += dt * speed(s);
+      if (o.t < 1) continue;
+      const step = pattern(s, o.id);
+      if (step && make(s, step)) {
+        o.t -= 1;
+        if (step === o.id) o.left--;
+      } else o.t = 1;
+    }
+    s.orders = s.orders.filter((o) => o.left);
+    if (s.inc && (s.inc.t -= dt) <= 0) {
+      s.dragons[s.inc.type] = 1;
+      s.inc = null;
+    }
+    const adults = Object.values(s.dragons).filter((n) => n === 4).length;
+    if (has(s, 'forge') && adults && available(s, { iron: 2, scale: 1 })) {
+      s.forgeTime += dt * adults * speed(s);
+      if (s.forgeTime >= 6) {
+        s.forgeTime -= 6;
+        change(s, { iron: 2, scale: 1 }, -1);
+        change(s, { steel: 1 });
+      }
+    }
+  }
+  function advance(s, seconds) {
+    for (let i = 0; i < Math.floor(Math.min(14400, seconds) * 4); i++) tick(s);
+  }
+  function forecast(s, seconds = 60) {
+    const copy = load(s);
+    advance(copy, seconds);
+    return Object.entries(copy.bag)
+      .map(([k, n]) => [k, n - count(s, k), n])
+      .filter((a) => a[1])
+      .sort((a, b) => a[1] - b[1]);
+  }
+  function startBoss(s) {
+    const b = bosses[s.wins];
+    if (!b || !s.mods.includes('calamity') || !(s.wins ? has(s, b[1]) : count(s, b[1]))) return null;
+    return { hp: b[3], rage: 0, turns: 10 };
+  }
+  function strike(s, f, pos) {
+    if (!f || f.turns <= 0 || !bosses[s.wins]) return;
+    const hit = Math.abs(pos - 0.5) < 0.16;
+    f.hp -= hit ? 3 : 1;
+    f.rage += hit ? 2 : 1;
+    f.turns--;
+    if (f.rage >= 5) {
+      f.rage = 0;
+      f.hp -= has(s, 'tide') ? 4 : 2;
+    }
+    if (f.hp <= 0) {
+      change(s, { [bosses[s.wins][2]]: 1 });
+      if (!s.wins) s.bag.sigil--;
+      s.wins++;
+      f.turns = 0;
+      return 'win';
+    }
+    return !f.turns ? 'lose' : hit ? 'hit' : 'miss';
+  }
+  function load(raw) {
+    if (
+      !raw ||
+      typeof raw.id !== 'string' ||
+      raw.version !== 1 ||
+      typeof raw.name !== 'string' ||
+      !raw.name.trim() ||
+      raw.name.length > 32 ||
+      !Array.isArray(raw.mods) ||
+      raw.mods.some((k) => typeof k !== 'string' || !Object.hasOwn(packs, k)) ||
+      new Set(raw.mods).size !== raw.mods.length
+    )
+      throw Error('存档格式或版本不兼容');
+    const s = fresh(raw.name, raw.mods, /^[a-z0-9-]{1,60}$/.test(raw.id) ? raw.id : undefined);
+    const check = (v, max = 1e12, int = false) => {
+      if (!Number.isFinite(v) || v < 0 || v > max || (int && !Number.isInteger(v)))
+        throw Error('存档数值异常');
+      return v;
+    };
+    for (const k of ['played', 'saved', 'forgeTime', 'eggs', 'wins'])
+      s[k] = check(raw[k], k === 'wins' ? 3 : 1e15, ['wins', 'eggs', 'saved'].includes(k));
+    for (const [k, v] of Object.entries(raw.bag)) {
+      if (!Object.hasOwn(names, k)) throw Error('未知物品');
+      s.bag[k] = check(v, 1e9, true);
+    }
+    for (const [k, v] of Object.entries(raw.reserve || {})) {
+      if (!Object.hasOwn(names, k)) throw Error('未知物品');
+      s.reserve[k] = check(v, 1e9, true);
+    }
+    for (const [k, v] of Object.entries(raw.made)) {
+      if (!Object.hasOwn(byId, k) || !enabled(s, byId[k]) || byId[k].type === 'item')
+        throw Error('建筑数据异常');
+      s.made[k] = check(v, byId[k].max, true);
+      s.off[k] = raw.off[k] === true;
+      s.work[k] = check(raw.work[k] ?? 0, 1);
+    }
+    for (const k in s.buff) s.buff[k] = check(raw.buff[k], 60);
+    for (const k in s.dragons) s.dragons[k] = check(raw.dragons[k], 4, true);
+    if (raw.inc && typeof raw.inc.type === 'string' && Object.hasOwn(s.dragons, raw.inc.type))
+      s.inc = { type: raw.inc.type, t: check(raw.inc.t, 20) };
+    s.rpm = [8, 16, 32, 64].includes(raw.rpm) ? raw.rpm : 8;
+    s.rich = !!raw.rich;
+    s.auto = !!raw.auto;
+    if (channels(s) > capacity(s)) throw Error('频道超限');
+    s.quad = has(s, 'inject') && raw.quad === true;
+    if (raw.stock && has(s, 'bus')) {
+      const id = raw.stock.id;
+      if (
+        typeof id !== 'string' ||
+        !Object.hasOwn(byId, id) ||
+        byId[id].type !== 'item' ||
+        !unlocked(s, byId[id])
+      )
+        throw Error('无效补货样板');
+      s.stock = { id, n: check(raw.stock.n, 128, true) };
+    }
+    for (const o of raw.orders) {
+      if (typeof o.id !== 'string' || !Object.hasOwn(byId, o.id) || !order(s, o.id, o.left))
+        throw Error('无效订单');
+      s.orders.at(-1).t = check(o.t, 1);
+    }
+    return s;
+  }
+  return {
+    packs,
+    milestones,
+    forecast,
+    names,
+    stages,
+    recipes,
+    byId,
+    machines,
+    areas,
+    bosses,
+    fresh,
+    has,
+    enabled,
+    unlocked,
+    stage,
+    count,
+    afford,
+    make,
+    yieldOf,
+    gather,
+    eat,
+    stress,
+    speed,
+    line,
+    capacity,
+    channels,
+    slots,
+    order,
+    pattern,
+    hatch,
+    feed,
+    tick,
+    advance,
+    startBoss,
+    strike,
+    load,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = CV;
+
+</script>
+    <script>
+'use strict';
+// The scene is painted at a low internal resolution. Only the moving details are redrawn.
+const Landscape = (() => {
+  const canvas = document.querySelector('#sky'),
+    ctx = canvas.getContext('2d');
+  const bg = document.createElement('canvas');
+  let g,
+    W,
+    H,
+    seed,
+    windX,
+    windY,
+    motion = true,
+    last = 0;
+  function rand() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function box(x, y, w, h, c) {
+    g.fillStyle = c;
+    g.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+  }
+  function oval(x, y, rx, ry, c) {
+    for (let i = -ry; i <= ry; i++) {
+      let d = Math.round(rx * Math.sqrt(1 - (i * i) / (ry * ry)));
+      box(x - d, y + i, d * 2 + 1, 1, c);
+    }
+  }
+  function line(x, y, u, v, c, b = 1) {
+    let n = Math.max(Math.abs(u - x), Math.abs(v - y), 1);
+    for (let i = 0; i <= n; i++) box(x + ((u - x) * i) / n, y + ((v - y) * i) / n, b, b, c);
+  }
+  function cloud(x, y, k) {
+    const parts = [
+      [0, 0, 37, 4],
+      [5, -4, 30, 7],
+      [10, -9, 14, 9],
+      [15, -13, 8, 10],
+      [23, -6, 6, 8],
+      [32, -2, 9, 4],
+      [42, 2, 5, 1],
+      [-6, 2, 9, 1],
+    ];
+    for (const [i, j, w, h] of parts) box(x + i * k, y + j * k, w * k, h * k, '#fff9da');
+    for (const [i, j, w, h] of [
+      [0, 2, 37, 2],
+      [6, 0, 24, 3],
+      [9, -2, 9, 2],
+      [13, -5, 7, 4],
+      [22, -1, 6, 1],
+      [30, 1, 8, 2],
+    ])
+      box(x + i * k, y + j * k, w * k, h * k, '#d3e9e8');
+    box(x + 7 * k, y + 4 * k, 27 * k, k, '#a8d6e1');
+  }
+  function mountain(x, y, r, shadow, light, snow) {
+    let h = 0;
+    for (let i = -r; i <= r; i++) {
+      h = 0.84 * h + rand() * 4 - 2;
+      let t = Math.round(y + Math.abs(i) * 0.91 + h + 3 * Math.sin(i * 0.25));
+      let ridge = i + Math.sin(i * 0.15) * 5;
+      box(x + i, t, 1, 210 - t, shadow);
+      if (ridge < 0) box(x + i, t, 1, -ridge * 0.9 + rand() * 4, light);
+      if (snow && t < y + 30) {
+        let n = Math.max(0, 17 + 4 * Math.sin(i * 0.4) + Math.sin(i * 1.2) * 2 - (t - y) * 0.55);
+        box(x + i, t, 1, n, ridge < 0 ? '#fff7db' : '#c6e9f0');
+      }
+      if (rand() < 0.46) box(x + i, t + 20 + rand() * 20, 1, rand() * 6, shadow);
+    }
+  }
+  function pine(x, y, h, c, d) {
+    box(x - 1, y - h, 2, h, c);
+    for (let j = 0; j < 5; j++) {
+      const w = h * (0.086 + j * 0.022),
+        t = y - h + j * h * 0.139;
+      for (let i = -Math.round(w); i <= w; i++) {
+        const a = t + Math.abs(i) * 1.32 + rand() * 2;
+        box(x + i, a, 1, Math.max(1, t + h * (0.22 + j * 0.017) - a + rand() * 3), i > 0 && d ? d : c);
+      }
+    }
+  }
+  function foliage(x, y, r, pal) {
+    oval(x, y, r, Math.ceil(r * 0.77), pal[0]);
+    for (let i = 0; i < r * r * 0.66; i++) {
+      let u = (rand() - 0.5) * 2,
+        v = (rand() - 0.5) * 1.55;
+      if (u * u + v * v * 1.5 > 1) continue;
+      let col = pal[Math.max(0, Math.min(pal.length - 1, Math.floor(1.45 - v * 2 + u + rand() * 1.5)))];
+      box(x + u * r, y + v * r, 1 + rand() * 3, 1 + rand() * 2, col);
+    }
+  }
+  function oak(x, y, k) {
+    let pal = ['#163f40', '#235746', '#377540', '#609d3d', '#a1c943'];
+    box(x - 3 * k, y - 35 * k, 7 * k, 35 * k, '#442e31');
+    box(x + 2 * k, y - 32 * k, 2 * k, 31 * k, '#90503c');
+    line(x, y - 12 * k, x - 13 * k, y - 26 * k, '#492f31', 3 * k);
+    line(x, y - 17 * k, x + 14 * k, y - 31 * k, '#603736', 3 * k);
+    for (const [u, v, r] of [
+      [-14, -28, 13],
+      [12, -30, 15],
+      [-3, -36, 18],
+      [8, -43, 13],
+      [-9, -44, 10],
+    ])
+      foliage(x + u * k, y + v * k, r * k, pal);
+  }
+  function island(x, y, w) {
+    for (let i = -w; i <= w; i++) {
+      let h = (w - Math.abs(i)) * 0.8 + rand() * 4,
+        t = y + Math.floor(Math.sin(i * 0.18) * 2);
+      box(x + i, t, 1, h + 3, i < 0 ? '#65758b' : '#8e8990');
+      box(x + i, t, 1, h * 0.55, '#598688');
+      box(x + i, t, 1, 3, '#7fb567');
+      box(x + i, t, 1, 1, '#c5dc71');
+    }
+    for (let i = 0; i < 5; i++) pine(x + (rand() - 0.5) * w * 1.6, y, 5 + rand() * w, '#3c7f76', '#509b78');
+    box(x + 3, y + 2, 4, 49, '#87daec');
+    box(x + 4, y + 2, 1, 48, '#e3ffff');
+  }
+  function house(x, y, w, h) {
+    box(x, y - h, w, h, '#67393a');
+    box(x + 2, y - h, w - 4, h - 2, '#e3a65e');
+    for (let i = 0; i < w; i += 8) box(x + i, y - h, 2, h, '#754131');
+    box(x + 4, y - h - 10, 4, 10, '#583741');
+    box(x + 3, y - h - 10, 6, 2, '#ac5941');
+    for (let j = 0; j <= h * 0.8; j++) {
+      let u = Math.floor(j * 0.94);
+      box(x - 4 + u, y - h - j, w + 8 - 2 * u, 1, '#6b3240');
+      if (j > 1) box(x - 2 + u, y - h - j, w + 4 - 2 * u, 1, ['#b34232', '#df5629', '#ed7534'][j % 3]);
+      box(x + w + 1 - u, y - h - j, 3, 1, '#ffbe51');
+    }
+    for (let i = 4; i < w - 5; i += 9) {
+      box(x + i, y - 9, 5, 7, '#563443');
+      box(x + i + 1, y - 8, 3, 4, '#ffe87c');
+      box(x + i + 2, y - 8, 1, 4, '#c37445');
+    }
+  }
+  function mill(x, y) {
+    for (let j = 0; j < 47; j++) {
+      const a = Math.floor(j / 9);
+      box(x - 14 + a, y - j, 29 - a * 2, 1, '#573641');
+      box(x - 12 + a, y - j, 25 - a * 2, 1, '#cc8f5b');
+      box(x - 5 + a, y - j, 17 - a * 2, 1, '#ffe1a0');
+      if (j % 12 === 1) box(x - 13 + a, y - j, 28 - a * 2, 2, '#814332');
+    }
+    for (let j = 0; j < 18; j++) {
+      let w = 14 - Math.floor(j * 0.8);
+      box(x - w, y - 45 - j, 2 * w + 1, 2, '#752f34');
+      box(x - w * 0.5, y - 46 - j, 1.5 * w, 1, j % 3 ? '#cf422d' : '#ef682b');
+      box(x + w - 1, y - 46 - j, 2, 1, '#ffab39');
+    }
+    box(x - 3, y - 11, 7, 12, '#593033');
+    box(x - 2, y - 24, 5, 7, '#563546');
+    box(x - 1, y - 23, 3, 4, '#ffd562');
+    windX = x;
+    windY = y - 41;
+  }
+  function sails(a) {
+    const x = windX,
+      y = windY;
+    for (let n = 0; n < 4; n++, a += Math.PI / 2) {
+      let u = Math.sin(a),
+        v = Math.cos(a);
+      for (let i = 3; i <= 32; i++) {
+        if (i > 10)
+          line(
+            x + i * u,
+            y + i * v,
+            x + i * u + v * 6,
+            y + i * v - u * 6,
+            i % 6 === 2 || i === 32 ? '#9a5535' : '#fff4c8',
+            2,
+          );
+        box(x + i * u, y + i * v, 2, 2, '#69383a');
+      }
+    }
+    oval(x + 1, y + 1, 4, 4, '#522b36');
+    box(x, y, 3, 3, '#efaa4d');
+  }
+  function paint() {
+    H = 288;
+    W = Math.max(220, Math.round((H * innerWidth) / innerHeight));
+    canvas.width = bg.width = W;
+    canvas.height = bg.height = H;
+    g = bg.getContext('2d');
+    seed = 68754;
+    let sky = g.createLinearGradient(0, 0, 0, 190);
+    ['#397dc7', '#52afe3', '#82d8ed', '#ffe7b0'].forEach((c, i) => sky.addColorStop(i / 3, c));
+    box(0, 0, W, H, sky);
+    let sun = W * 0.756;
+    for (let r = 57; r > 17; r -= 10) oval(sun, 40, r, r, '#fff4b321');
+    oval(sun, 40, 14, 14, '#fffcd3');
+    for (let i = 0; i < W / 60; i++) cloud(i * 64 - 36, 82 + rand() * 49, 1 + rand() * 1.4);
+    cloud(-32, 46, 2.45);
+    cloud(W - 61, 38, 2);
+    cloud(W * 0.67, 83, 1);
+    cloud(W * 0.15, 67, 1.14);
+    cloud(W * 0.27, 22, 0.65);
+    for (let j = 0; j < W / 65 + 1; j++) mountain(j * 65, 91 + rand() * 33, 83, '#77aecb', '#a3d1dc', true);
+    mountain(W * 0.83, 86, 103, '#5688b4', '#80b7d0', true);
+    mountain(W * 0.11, 97, 91, '#5489b7', '#87b8ce', true);
+    island(W * 0.19, 99, 15);
+    island(W * 0.73, 116, 10);
+    for (let l = 0; l < 3; l++) {
+      for (let x = 0; x < W; x++) {
+        let t = 149 + 15 * l + Math.sin(x * 0.042 + l * 3) * 8 + Math.sin(x * 0.018 + l) * 6;
+        let c = ['#4687a2', '#2d7886', '#246669'][l];
+        box(x, t, 1, 205 - t, c);
+        if (rand() < 0.36) pine(x, t + 2, rand() * 12 + 3, c);
+      }
+    }
+    let lake = g.createLinearGradient(0, 180, 0, 288);
+    lake.addColorStop(0, '#98e6e3');
+    lake.addColorStop(0.35, '#37adcd');
+    lake.addColorStop(1, '#195998');
+    box(0, 185, W, 104, lake);
+    for (let i = 0; i < W * 2; i++)
+      box(rand() * W, 185 + rand() * 100, rand() * 15 + 1, 1, rand() < 0.6 ? '#cfffff60' : '#12599636');
+    for (let side = 0; side < 2; side++) {
+      let end = W * (side ? 0.34 : 0.39);
+      for (let i = 0; i < end; i++) {
+        let x = side ? W - 1 - i : i,
+          t = Math.floor(180 + 38 * (i / end) ** 2 + Math.sin(i * 0.062) * 4);
+        let h = Math.round(234 + 6 * Math.sin(i * 0.04) - (12 * i) / end);
+        box(x, t, 1, h - t, '#3b4252');
+        box(x, t, 1, (h - t) * 0.58 + rand() * 3, rand() < 0.3 ? '#725045' : '#885941');
+        box(x, t, 1, 9 + rand() * 6, '#4e8737');
+        box(x, t, 1, 6 + rand() * 3, '#85bd36');
+        box(x, t, 1, 3, '#d6e95b');
+        if (i % 5 === 0) box(x, h, 8, 1, '#98eeec');
+        if (i < end * 0.66 && rand() < 0.24) pine(x, t + 2, rand() * 39 + 16, '#144c54', '#246956');
+      }
+    }
+    const x = Math.round(W * 0.148),
+      y = Math.floor(180 + 38 * (x / (W * 0.39)) ** 2 + Math.sin(x * 0.062) * 4) + 2;
+    mill(x, y);
+    house(x + 11, y + 7, 30, 16);
+    house(x - 28, y, 19, 12);
+    for (let i = 0; i < 6; i++) {
+      let a = x + 30 + i * 6,
+        b = y + 8 + i;
+      box(a, b - 6, 2, 8, '#784635');
+      box(a, b - 4, 7, 2, '#ba7439');
+    }
+    oak(W * 0.91, 193, 1.48);
+    oak(W * 0.982, 183, 2.22);
+    for (let x = 0; x < W; x++) {
+      const t = 254 + 21 * Math.cos((x / W - 0.5) * Math.PI * 1.6) + 4 * Math.sin(x * 0.056) + rand() * 3;
+      box(x, t, 1, 68, '#102f3d');
+      box(x, t, 1, 4 + rand() * 7, '#245445');
+      box(x, t, 1, rand() * 4, '#559239');
+      if (rand() < 0.21) {
+        box(x, t - 5, 1, 7, '#72a839');
+        box(x - 1, t - 6, 3, 2, ['#ffcf35', '#ff7647', '#fff1c5'][Math.floor(rand() * 3)]);
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = i * 7;
+      pine(x - 7, 258 - x * 0.18, 130 - i * 10, '#103841', '#185347');
+      pine(W - x + 9, 259 - x * 0.2, 103 - i * 7, '#103441', '#124b43');
+    }
+    for (let i = 0; i < W / 6; i++) {
+      const x = rand() * W;
+      if (Math.abs(x / W - 0.5) < 0.33) continue;
+      foliage(x, 246 + Math.sin(x * 0.093) * 7, 6 + Math.floor(rand() * 12), [
+        '#112f3c',
+        '#17443d',
+        '#226043',
+        '#448039',
+        '#78a735',
+      ]);
+    }
+    frame(0, true);
+  }
+  function frame(t, force = false) {
+    if (!force && (!motion || document.hidden || t - last < 55)) return;
+    last = t;
+    g = ctx;
+    g.drawImage(bg, 0, 0);
+    sails(t * 0.00021 + 0.62);
+    for (let i = 0; i < 7; i++) {
+      let x = (W * 0.68 + i * 9 + t * 0.003) % W,
+        y = 55 + Math.sin(i * 2) * 6 + Math.cos(i + t * 0.002) * 2;
+      let h = Math.sin(t * 0.006 + i) > 0 ? 1 : -1;
+      box(x, y, 2, 1, '#2a536b');
+      box(x - 2, y - h, 2, 1, '#2a536b');
+      box(x + 2, y - h, 2, 1, '#2a536b');
+    }
+    for (let i = 0; i < 38; i++) {
+      let x = (i * 139 + t * 0.006) % W,
+        y = 210 + Math.sin(i * 5 + t * 0.001) * 32 + Math.sin(i * 27) * 16;
+      if (Math.sin(i + t * 0.003) > 0.1) box(x, y, 1, 1, '#fffa9b');
+    }
+  }
+  function loop(t) {
+    frame(t);
+    requestAnimationFrame(loop);
+  }
+  addEventListener('resize', paint);
+  paint();
+  requestAnimationFrame(loop);
+  const scenes = {};
+  function town(level) {
+    if (scenes[level]) return scenes[level];
+    const [old, ox, oy, os] = [g, windX, windY, seed];
+    const city = document.createElement('canvas');
+    city.width = 212;
+    city.height = 69;
+    g = city.getContext('2d');
+    seed = 3007;
+    let sky = g.createLinearGradient(0, 0, 0, 62);
+    sky.addColorStop(0, level >= 5 ? '#484174' : '#4ca4db');
+    sky.addColorStop(1, level >= 5 ? '#fd9d8d' : '#fbe8ab');
+    box(0, 0, 212, 69, sky);
+    oval(162, 18, 9, 9, '#fff6c4');
+    cloud(5, 13, 0.69);
+    cloud(78, 23, 0.49);
+    cloud(174, 18, 0.8);
+    mountain(48, 12, 53, '#668ca6', '#9dc5cf', true);
+    mountain(119, 19, 61, '#668ca6', '#9dc5cf', true);
+    for (let j = 0; j < 88; j++) pine(rand() * 212, 57, 10 + rand() * 20, '#286563', '#337c63');
+    box(0, 53, 212, 16, '#619136');
+    box(0, 56, 212, 3, '#9ac443');
+    for (let j = 0; j < 86; j++)
+      box(rand() * 211, 57 + rand() * 12, 1 + rand() * 3, 1, rand() > 0.4 ? '#366336' : '#bcce49');
+    oak(22, 55, 0.74);
+    oak(199, 56, 0.99);
+    if (level >= 1) house(47, 56, 23, 14);
+    if (level >= 2) {
+      house(73, 55, 17, 10);
+      for (let j = 0; j < 4; j++) box(77 + j * 2, 32 - j * 4, 3 + j, 3, '#e9edf0a1');
+    }
+    if (level >= 3) {
+      mill(117, 56);
+      sails(0.75);
+      house(123, 57, 23, 12);
+    }
+    if (level >= 4) {
+      box(151, 32, 3, 23, '#623d35');
+      box(147, 34, 11, 2, '#503237');
+      line(119, 23, 151, 34, '#563c45');
+      line(151, 34, 203, 24, '#553e47');
+    }
+    if (level >= 5) {
+      box(161, 32, 17, 24, '#352a54');
+      box(164, 35, 11, 20, '#a958e9');
+      box(167, 37, 4, 16, '#dd89fe');
+    }
+    if (level >= 6) {
+      box(95, 0, 4, 58, '#68ffffca');
+      box(96, 0, 2, 58, '#eeffff');
+      box(90, 55, 14, 4, '#3e6882');
+    }
+    if (level >= 7) {
+      house(28, 57, 20, 22);
+      house(177, 58, 21, 18);
+      house(62, 63, 19, 13);
+    }
+    for (let j = 0; j < 5; j++) {
+      box(26 + j * 5, 54, 2, 6, '#8e572f');
+      box(26 + j * 5, 56, 5, 1, '#bf8134');
+    }
+    for (let j = 0; j < 10; j++) {
+      let x = rand() * 210;
+      box(x, 62, 1, 5, '#2f662e');
+      box(x - 1, 61, 3, 2, j % 2 ? '#ffcb42' : '#fffbcf');
+    }
+    g = old;
+    windX = ox;
+    windY = oy;
+    seed = os;
+    return (scenes[level] = city.toDataURL());
+  }
+  function arena(kind, levels) {
+    const [old, os] = [g, seed];
+    const c = document.createElement('canvas');
+    c.width = 208;
+    c.height = 63;
+    g = c.getContext('2d');
+    seed = 35183;
+    const [top, bottom, rock, crest, body, shine] = [
+      ['#aa5c56', '#ffc578', '#74413b', '#ee9b54', '#b6633e', '#ffe193'],
+      ['#292848', '#8f78d6', '#493e7a', '#88b2e7', '#665cac', '#9cf8fd'],
+      ['#381f3a', '#ea5136', '#432337', '#fa7735', '#973545', '#ffe968'],
+      ['#214970', '#c2f2eb', '#324764', '#75afb4', '#407578', '#a8d2b5'],
+    ][kind];
+    const fill = g.createLinearGradient(0, 0, 0, 58);
+    fill.addColorStop(0, top);
+    fill.addColorStop(1, bottom);
+    box(0, 0, 208, 63, fill);
+    oval(37, 20, 12, 12, shine);
+    for (let i = 0; i < 54; i++) box(rand() * 208, rand() * 40, 1 + rand(), 1, shine);
+    for (let i = 0; i < 7; i++) mountain(i * 38, 22 + rand() * 18, 45, rock, body, false);
+    for (let i = 0; i < 208; i++) {
+      const y = 53 + Math.round(2 * Math.sin(i * 0.087));
+      box(i, y, 1, 13, rock);
+      box(i, y, 1, 2 + rand() * 3, crest);
+    }
+    for (let i = 0; i < 70; i++) box(rand() * 208, 55 + rand() * 10, 1 + rand() * 4, 1, body);
+    const dark = '#281e31';
+    function tile(x, y, w, h, col) {
+      box(x - 1, y - 1, w + 2, h + 2, dark);
+      box(x, y, w, h, col);
+      box(x, y, w, 1, shine);
+    }
+    if (kind === 0) {
+      for (let j = 0; j < 10; j++) {
+        const x = 63 + j * 6,
+          y = 55 - Math.sin(j * 0.24) * 31;
+        oval(x, y, 8, 8, dark);
+        oval(x, y, 7, 7, body);
+        oval(x, y - 2, 6, 4, crest);
+        box(x - 1, y - 6, 3, 2, shine);
+        if (j % 2 === 0) line(x - 1, y - 5, x - 5, y - 12, shine, 3);
+      }
+      tile(111, 21, 20, 17, body);
+      tile(115, 18, 14, 5, crest);
+      box(119, 26, 11, 5, dark);
+      box(124, 26, 4, 3, '#faff91');
+      line(130, 23, 139, 19, shine, 3);
+      line(138, 19, 141, 26, shine, 2);
+      line(130, 36, 139, 38, shine, 3);
+      line(139, 38, 141, 33, shine, 2);
+    } else if (kind < 3) {
+      for (const sign of [-1, 1]) {
+        for (let j = 0; j < 3; j++)
+          tile(98 + sign * (25 + j * 6), 25 + j * 7, 11, 10, j === 0 ? crest : body);
+        tile(98 + sign * 12, 40, 10, 13, body);
+        tile(97 + sign * 13, 51, 13, 4, crest);
+        line(100 + sign * 12, 23, 100 + sign * 26, 6, crest, 4);
+        line(100 + sign * 26, 6, 100 + sign * 28, 18, shine, 2);
+      }
+      tile(86, 20, 36, 22, body);
+      tile(92, 9, 24, 15, crest);
+      box(95, 14, 18, 7, dark);
+      box(99, 16, 10, 3, shine);
+      for (let j = -8; j <= 8; j++) {
+        let w = 8 - Math.abs(j);
+        box(104 - w, 33 + j, w * 2 + 1, 1, rock);
+        if (w > 2) box(107 - w, 33 + j, w * 2 - 5, 1, shine);
+      }
+    } else {
+      ['fire', 'frost'].forEach((type, i) => {
+        const lev = levels[type],
+          x = i ? 148 : 60,
+          skin = i ? '#50d5ec' : '#fb6840',
+          light = i ? '#ecffff' : '#ffcf66',
+          d = i ? -1 : 1;
+        oval(x, 54, 22, 4, dark);
+        if (!lev) {
+          oval(x, 46, 8, 10, skin);
+          box(x - 4, 40, 4, 6, light);
+          box(x + 1, 47, 4, 4, light);
+          return;
+        }
+        const y = 45 - lev * 3;
+        line(x, y + 8, x - d * 24, 48, skin, 4);
+        line(x - d * 24, 48, x - d * 29, 41, light, 3);
+        for (let a = 0; a < lev * 4; a++) box(x - d * a, y - a - 3, 2, 4 + a, skin);
+        oval(x, y + 7, 10, 9, skin);
+        box(x - 5, y + 9, 4, 43 - y, skin);
+        box(x + 4, y + 9, 4, 43 - y, skin);
+        box(x + d * 7 - 6, y - 7, 15, 12, skin);
+        box(x + d * 15 - 4, y, 10, 6, skin);
+        box(x + d * 9, y - 4, 3, 3, dark);
+        line(x + d * 4, y - 6, x - d * 2, y - 12, light, 2);
+        box(x + d * 3, y + 6, 3, 6, light);
+      });
+    }
+    g = old;
+    seed = os;
+    return c.toDataURL();
+  }
+  const arenaCache = {};
+  function vignette(kind, levels = {}) {
+    const k = kind + '-' + Object.values(levels).join('.');
+    return (arenaCache[k] ??= arena(kind, levels));
+  }
+  return {
+    town,
+    vignette,
+    animate(v) {
+      motion = v;
+    },
+  };
+})();
+function logo(canvas) {
+  const font = {
+    C: ['01111', '11000', '11000', '11000', '11000', '11000', '01111'],
+    R: ['11110', '11001', '11001', '11110', '11100', '11010', '11001'],
+    A: ['01110', '11001', '11001', '11111', '11001', '11001', '11001'],
+    F: ['11111', '11000', '11000', '11110', '11000', '11000', '11000'],
+    T: ['111111', '001100', '001100', '001100', '001100', '001100', '001100'],
+    I: ['1111', '0110', '0110', '0110', '0110', '0110', '1111'],
+    V: ['11001', '11001', '11001', '11001', '11001', '01010', '00100'],
+    E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
+    S: ['01111', '11000', '11000', '01110', '00011', '00011', '11110'],
+  };
+  const g = canvas.getContext('2d'),
+    word = 'CRAFTIVERSE',
+    pts = [];
+  let x = 5;
+  for (let l of word) {
+    font[l].forEach((row, y) =>
+      [...row].forEach((v, i) => {
+        if (v === '1') pts.push([x + i * 4, y * 4 + 4]);
+      }),
+    );
+    x += font[l][0].length * 4 + 5;
+  }
+  canvas.width = x + 1;
+  canvas.height = 42;
+  function draw(d, b, c) {
+    g.fillStyle = c;
+    for (let [x, y] of pts) g.fillRect(x - b, y + d - b, 4 + 2 * b, 4 + 2 * b);
+  }
+  for (let i = 5; i >= 0; i--) draw(i, 3, '#142435');
+  draw(5, 1, '#422d2b');
+  draw(3, 1, '#905032');
+  draw(2, 0, '#c37b41');
+  draw(0, 1, '#422d29');
+  const fill = g.createLinearGradient(0, 4, 0, 32);
+  ['#fffff9', '#fff8db', '#ffebad', '#ffd16e'].forEach((c, i) => fill.addColorStop(i / 3, c));
+  draw(0, 0, fill);
+  let set = new Set(pts.map((p) => p.join()));
+  for (const [a, b] of pts) {
+    if (!set.has([a, b - 4].join())) {
+      g.fillStyle = 'white';
+      g.fillRect(a, b, 4, 1);
+    }
+    if (!set.has([a, b + 4].join())) {
+      g.fillStyle = '#e79744';
+      g.fillRect(a, b + 3, 4, 1);
+    }
+  }
+}
+
+</script>
+    <script>
+'use strict';
+const Art = (() => {
+  const cache = {},
+    custom = new Map();
+  const colors = ['#ffcb65', '#87da87', '#6dd9ec', '#ef8b69', '#c494ff', '#e4dfc2'];
+  const schemes = {
+    grass: '#73bb4a',
+    wood: '#b46835',
+    plank: '#de9650',
+    stick: '#ba7741',
+    stone: '#929daf',
+    coal: '#474759',
+    iron: '#cdd8df',
+    ore: '#e6ad7e',
+    dust: '#fe4847',
+    grain: '#f5c331',
+    bread: '#db8732',
+    gem: '#51eae2',
+    glass: '#9bdcee',
+    sand: '#f5d989',
+    crystal: '#e8dcff',
+    gold: '#ffbd2b',
+    brick: '#b18378',
+    gear: '#f7a84b',
+    circuit: '#e24745',
+    star: '#ffeb81',
+    rf: '#ffbc2a',
+    sheet: '#b5c5d2',
+    alloy: '#ffb963',
+    chip: '#a377ff',
+    oxygen: '#62cfff',
+    clump: '#b99877',
+    dirty: '#a68d69',
+    powder: '#d0c9b5',
+    slag: '#807368',
+    veg: '#fc8434',
+    cut: '#ffb43d',
+    soup: '#ff8a43',
+    compost: '#8f5e36',
+    soil: '#74452e',
+    scale: '#3db9a3',
+    fireEgg: '#fb6641',
+    iceEgg: '#5bceff',
+    fire: '#f75635',
+    frost: '#4fcff9',
+    steel: '#8d91ce',
+    fang: '#e8c38a',
+    sigil: '#d77544',
+    pearl: '#72ddff',
+    eye: '#cc70fb',
+    heart: '#f15e44',
+    wheel: '#bf7840',
+    cpu: '#ae80ff',
+    cell: '#ff734b',
+    pot: '#a6bec7',
+    bench: '#d28848',
+    kiln: '#8c91a0',
+    grid: '#e84244',
+    portal: '#a877ff',
+    city: '#f5b458',
+    beacon: '#65eaff',
+    pick: '#bc7c43',
+    stonePick: '#adbaca',
+    ironPick: '#e3edee',
+    axe: '#9fa9b8',
+  };
+  function sprite(id) {
+    if (custom.has(id)) return custom.get(id);
+    if (cache[id]) return cache[id];
+    const c = document.createElement('canvas');
+    c.width = c.height = 20;
+    const g = c.getContext('2d'),
+      r = CV.byId[id],
+      code = [...id].reduce((n, l) => n + l.charCodeAt(0), 0);
+    const col = schemes[id] || colors[code % 6];
+    function tone(n) {
+      return (
+        '#' +
+        col
+          .slice(1)
+          .match(/../g)
+          .map((x) =>
+            Math.min(255, Math.floor(parseInt(x, 16) * n))
+              .toString(16)
+              .padStart(2, '0'),
+          )
+          .join('')
+      );
+    }
+    const D = '#182334',
+      B = tone(0.5),
+      M = tone(0.76),
+      L = tone(1.28),
+      W = '#fff6bf';
+    function box(x, y, w, h, p) {
+      g.fillStyle = p;
+      g.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+    function edge(x, y, w, h, p) {
+      box(x - 1, y - 1, w + 2, h + 2, D);
+      box(x, y, w, h, p);
+    }
+    function gem() {
+      for (let i = 0; i < 13; i++) {
+        let a = Math.floor(Math.abs(i - 5) * 0.75);
+        box(3 + a, 4 + i, 14 - a * 2, 1, D);
+        box(4 + a, 4 + i, 12 - a * 2, 1, M);
+        box(5 + a, 4 + i, 6 - a, 1, col);
+      }
+      box(6, 3, 8, 1, D);
+      box(9, 17, 2, 1, D);
+      box(5, 8, 10, 1, L);
+      box(7, 5, 3, 2, 'white');
+      box(9, 9, 2, 5, L);
+    }
+    function block() {
+      for (let j = 0; j < 8; j++) {
+        let a = Math.floor(j / 2);
+        box(2 + j, 5 - a, 1, 11 + 2 * a, D);
+        box(17 - j, 5 - a, 1, 11 + 2 * a, D);
+      }
+      for (let j = 0; j < 7; j++) {
+        let a = Math.floor((j + 1) / 2);
+        box(3 + j, 6 - a, 1, 9 + 2 * a, id === 'grass' ? '#b2784a' : M);
+        box(16 - j, 6 - a, 1, 9 + 2 * a, id === 'grass' ? '#815034' : B);
+        box(3 + j, 6 - a, 1, 1 + 2 * a, col);
+        box(16 - j, 6 - a, 1, 1 + 2 * a, col);
+      }
+      box(8, 3, 4, 1, L);
+      for (let i = 0; i < 7; i++) box(4 + ((i * 7) % 11), 9 + ((i * 5) % 6), 2, 1, i % 2 ? col : M);
+    }
+    function gear() {
+      for (let i = 0; i < 8; i++)
+        edge(8 + Math.sin((i * Math.PI) / 4) * 6, 8 + Math.cos((i * Math.PI) / 4) * 6, 4, 4, M);
+      edge(5, 5, 10, 10, col);
+      box(6, 6, 8, 2, L);
+      edge(8, 8, 4, 4, B);
+      box(9, 9, 2, 2, D);
+    }
+    if (['gem', 'crystal', 'pearl', 'eye', 'oxygen', 'scale', 'clump'].includes(id)) gem();
+    else if (id === 'wheel' || id === 'gear' || id === 'sigil') gear();
+    else if (['fireEgg', 'iceEgg', 'fire', 'frost'].includes(id)) {
+      for (let i = 0; i < 15; i++) {
+        let w = Math.round(Math.sqrt(1 - ((i - 8) / 8) ** 2) * 6);
+        box(9 - w, 2 + i, 2 * w + 2, 1, D);
+        box(10 - w, 3 + i, 2 * w, 1, M);
+      }
+      box(6, 7, 6, 7, col);
+      box(7, 5, 3, 3, L);
+      box(5, 10, 3, 2, L);
+      box(11, 12, 3, 2, B);
+      box(7, 17, 6, 1, D);
+      if (id.length < 6) {
+        edge(3, 3, 2, 5, W);
+        edge(13, 3, 2, 5, W);
+        box(6, 10, 8, 2, D);
+      }
+    } else if (['iron', 'gold', 'alloy', 'steel', 'sheet', 'plank', 'brick', 'bread'].includes(id)) {
+      for (let i = 0; i < (id === 'plank' ? 3 : 1); i++) {
+        let y = id === 'plank' ? 3 + i * 4 : 6;
+        edge(5, y, 12, 5, M);
+        edge(3, y + 2, 12, 5, B);
+        box(4, y + 1, 12, 3, col);
+        box(5, y, 10, 1, L);
+        box(4, y + 4, 4, 2, M);
+        box(5, y + 2, 3, 1, L);
+      }
+    } else if (id === 'wood') {
+      edge(5, 5, 10, 12, M);
+      box(6, 7, 2, 9, col);
+      box(10, 9, 1, 8, B);
+      box(13, 8, 2, 7, B);
+      edge(5, 3, 10, 5, '#f7c477');
+      box(7, 4, 6, 3, B);
+      box(8, 5, 4, 1, '#ffc97b');
+    } else if (['pick', 'stonePick', 'ironPick', 'axe', 'stick', 'fang'].includes(id)) {
+      for (let i = 0; i < 12; i++) box(2 + i, 14 - i, 4, 4, D);
+      for (let i = 0; i < 12; i++) {
+        box(3 + i, 15 - i, 2, 2, id === 'fang' ? col : '#b06e39');
+        box(3 + i, 15 - i, 1, 1, '#ffc882');
+      }
+      if (!['stick', 'fang'].includes(id)) {
+        edge(6, 3, 9, 2, col);
+        edge(13, 5, 3, 3, M);
+        edge(15, 7, 2, 6, col);
+        box(12, 4, 3, 3, col);
+        box(7, 3, 6, 1, L);
+        if (id === 'axe') edge(7, 4, 6, 5, col);
+      }
+    } else if (id === 'grain' || id === 'veg') {
+      for (let i = 0; i < 11; i++) box(5 + i * 0.48, 16 - i, 2, 2, '#86ba46');
+      for (let i = 0; i < 4; i++) {
+        edge(4 + i, 10 - i * 2, 3, 2, col);
+        edge(10 + i, 11 - i * 2, 3, 2, M);
+      }
+      edge(10, 2, 2, 5, L);
+    } else if (['coal', 'dust', 'powder', 'slag', 'dirty', 'cut', 'ironDust'].includes(id)) {
+      edge(3, 12, 14, 3, M);
+      edge(5, 8, 9, 5, col);
+      edge(8, 5, 5, 4, col);
+      box(7, 10, 5, 4, col);
+      box(9, 6, 3, 2, L);
+      box(6, 10, 2, 2, L);
+      box(12, 12, 3, 3, B);
+    } else if (['star', 'rf', 'heart', 'beacon'].includes(id)) {
+      for (let i = -8; i <= 8; i++) {
+        let w = Math.floor(7 / (Math.abs(i) + 1));
+        box(9 - w, 10 + i, 2 * w + 2, 1, col);
+      }
+      box(8, 8, 4, 4, 'white');
+      box(4, 4, 2, 2, L);
+      box(14, 14, 2, 2, L);
+    } else if (['pot', 'soup'].includes(id)) {
+      edge(2, 8, 16, 3, B);
+      edge(5, 10, 10, 6, M);
+      box(4, 8, 12, 2, '#ff953b');
+      box(6, 11, 2, 4, L);
+      box(6, 4, 1, 3, W);
+      box(10, 2, 2, 4, W);
+      box(13, 4, 1, 2, W);
+    } else if (['chip', 'cpu', 'circuit', 'cell', 'grid'].includes(id)) {
+      for (let i = 4; i <= 14; i += 3) {
+        box(i, 2, 2, 16, '#f8bf5a');
+        box(2, i, 16, 2, '#f8bf5a');
+      }
+      edge(4, 4, 12, 12, B);
+      edge(6, 6, 8, 8, col);
+      box(7, 7, 6, 2, L);
+      box(9, 9, 3, 3, M);
+    } else if (id === 'bench') {
+      edge(4, 7, 3, 10, B);
+      edge(13, 7, 3, 10, B);
+      edge(2, 4, 16, 5, M);
+      box(2, 4, 16, 2, L);
+      box(6, 4, 1, 5, B);
+      box(12, 4, 1, 5, B);
+      box(7, 12, 6, 2, col);
+    } else if (
+      [
+        'logger',
+        'field',
+        'garden',
+        'mine',
+        'quarry',
+        'deep',
+        'redMine',
+        'starMine',
+        'shop',
+        'city',
+        'nest',
+        'train',
+        'mill',
+      ].includes(id)
+    ) {
+      edge(4, 8, 12, 9, '#865039');
+      box(5, 9, 10, 7, '#d89c59');
+      box(8, 11, 4, 6, D);
+      box(13, 10, 2, 3, W);
+      for (let j = 0; j < 6; j++) {
+        box(1 + j, 8 - j, 18 - 2 * j, 1, D);
+        box(2 + j, 8 - j, 16 - 2 * j, 1, j % 2 ? col : M);
+      }
+      if (['field', 'garden'].includes(id)) {
+        box(1, 15, 18, 3, '#70ac34');
+        for (let i = 0; i < 6; i++) box(1 + i * 3, 12, 1, 5, W);
+      }
+      if (['mine', 'deep', 'redMine', 'starMine', 'quarry'].includes(id)) {
+        box(6, 10, 8, 7, D);
+        box(3, 16, 14, 2, '#838596');
+        box(8, 14, 3, 2, col);
+      }
+    } else if (['portal', 'spire', 'hatch', 'astral', 'relic', 'tide'].includes(id)) {
+      edge(4, 3, 12, 14, B);
+      edge(6, 5, 8, 10, M);
+      box(7, 6, 6, 8, col);
+      box(9, 6, 3, 7, L);
+      box(2, 16, 16, 2, D);
+      box(4, 3, 12, 1, L);
+    } else if (r && r.type !== 'item') {
+      edge(3, 5, 14, 12, '#524555');
+      edge(4, 3, 12, 3, M);
+      box(5, 3, 10, 1, L);
+      edge(5, 8, 10, 7, '#293448');
+      box(4, 15, 12, 2, M);
+      box(6, 9, 2, 4, col);
+      if (id === 'kiln' || id === 'smelt') {
+        box(6, 12, 8, 2, '#ff6926');
+        box(9, 10, 3, 4, '#ffeb82');
+      } else {
+        box(9, 9, 5, 2, col);
+        box(12, 11, 2, 2, L);
+        if (code % 2) box(12, 1, 3, 3, M);
+        if (code % 3 === 0) box(5, 1, 2, 3, B);
+      }
+    } else {
+      block();
+      if (id === 'ore') {
+        box(5, 9, 3, 2, L);
+        box(7, 13, 2, 2, col);
+        box(12, 10, 3, 2, col);
+      }
+    }
+    return (cache[id] = c.toDataURL());
+  }
+  function icon(id, cl = '') {
+    return '<img class="pixel ' + cl + '" alt="" src="' + sprite(id) + '">';
+  }
+  return { sprite, icon, custom };
+})();
+
+</script>
+    <script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const { packs, names, stages, recipes, byId, areas, has, count, afford, stage, unlocked, enabled } = CV;
+const { icon } = Art;
+const app = $('app'),
+  dlg = $('dialog');
+const key = 'craftiverse.worlds.v1',
+  optKey = 'craftiverse.options.v1';
+let page = 'home',
+  s = null,
+  worlds = [],
+  selected = '',
+  draft = '',
+  chosen = [],
+  tab = 'craft',
+  filter = 'all',
+  pack = '',
+  view = 'craft',
+  target = '',
+  settings = { sound: true, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches, offline: true },
+  muteStorage = false;
+let last = 0,
+  acc = 0,
+  holding = null,
+  timer,
+  toastTimer,
+  ctx,
+  fight = null,
+  phase = 0,
+  origin = 0,
+  search = '',
+  savedAt = 0;
+const esc = (a) =>
+  String(a).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+const ids = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+const duration = (t) =>
+  t < 60
+    ? Math.floor(t) + ' 秒'
+    : (t >= 3600 ? Math.floor(t / 3600) + ' 小时 ' : '') + (Math.floor(t / 60) % 60) + ' 分钟';
+const amount = (n) => (n >= 100000 ? (n / 10000).toFixed(1) + '万' : n);
+const btn = (act, txt, cls = '', disabled = false, extra = '') =>
+  `<button type="button" class="${cls}" data-act="${act}" ${disabled ? 'disabled' : ''} ${extra}>${txt}</button>`;
+const title = (t, small = '') => `<div class="heading"><h2>${t}</h2><span>${small}</span></div>`;
+const bar = (n, cl = '') =>
+  `<div class="bar ${cl}"><i style="width:${Math.max(0, Math.min(100, n * 100))}%"></i></div>`;
+const list = (o) =>
+  Object.entries(o)
+    .map(([k, n]) => names[k] + ' ×' + n)
+    .join('、') || '无需材料';
+const active = () => worlds.find((w) => w.id === selected);
+function toast(msg) {
+  (dlg.open ? dlg : document.body).append($('toast'));
+  $('toast').textContent = msg;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2800);
+}
+function ping(freq = 460) {
+  if (!settings.sound || !window.AudioContext) return;
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') ctx.resume();
+    const osc = ctx.createOscillator(),
+      vol = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    vol.gain.setValueAtTime(0.08, ctx.currentTime);
+    vol.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.115);
+    osc.connect(vol).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.12);
+  } catch {}
+}
+function modal(body, wide = false) {
+  stopHold();
+  if ($('toast')) document.body.append($('toast'));
+  dlg.className = wide ? 'wide' : '';
+  dlg.innerHTML = body;
+  if (!dlg.open) dlg.showModal();
+}
+function close() {
+  if ($('toast')) document.body.append($('toast'));
+  dlg.close();
+  fight = null;
+}
+dlg.addEventListener('cancel', () => {
+  fight = null;
+});
+function box(t, body, foot = btn('close', '完成', 'green')) {
+  return (
+    title(t, btn('close', '×', 'close', '', 'aria-label="关闭"')) +
+    '<div class="dialogBody">' +
+    body +
+    '</div><div class="actions">' +
+    foot +
+    '</div>'
+  );
+}
+function read() {
+  try {
+    settings = { ...settings, ...JSON.parse(localStorage.getItem(optKey) || '{}') };
+    let data = JSON.parse(localStorage.getItem(key) || '[]');
+    worlds = data.map(CV.load);
+    if (new Set(worlds.map((w) => w.id)).size !== worlds.length) throw Error('重复世界');
+  } catch {
+    muteStorage = true;
+    toast('本地存档不可读取，已保护原数据。请导出新进度。');
+  }
+  Landscape.animate(settings.animate);
+  document.body.classList.toggle('still', !settings.animate);
+}
+function persist() {
+  if (muteStorage) return false;
+  try {
+    localStorage.setItem(key, JSON.stringify(worlds));
+    return true;
+  } catch {
+    muteStorage = true;
+    toast('本地保存失败，请导出备份');
+    return false;
+  }
+}
+function save() {
+  if (!s) return;
+  s.saved = Date.now();
+  savedAt = s.saved;
+  persist();
+}
+function home() {
+  page = 'home';
+  app.className = 'home';
+  app.innerHTML = `<div class="start"><div class="brand"><canvas id="logo" role="img" aria-label="Craftiverse"></canvas><div class="subtitle">云 上 工 坊</div></div>
+ <div class="menu">
+ ${btn('worlds', '<i class="play"></i>开始游戏', 'green primary')}
+ ${btn('catalog', icon('bench') + '拓展包图鉴', 'slate primary')}
+ <div class="split">${btn('art', icon('grass') + '资源包', 'slate')}${btn('options', '⚙　设置', 'slate')}</div></div></div>
+ <footer><span>Craftiverse　v0.1.0</span>${btn('about', '关于与声明　↗', 'link')}</footer>`;
+  logo($('logo'));
+}
+function shell(t, sub, body, foot, cls = '') {
+  app.className = 'shell';
+  app.innerHTML = `<section class="panel sheet ${cls}">${title(t, sub)}<div class="sheetBody">${body}</div><div class="actions">${foot}</div></section>`;
+}
+function directory() {
+  page = 'worlds';
+  if (!active()) selected = worlds[0]?.id || '';
+  const w = active();
+  const rows = worlds
+    .map((a) =>
+      btn(
+        'select:' + a.id,
+        `${icon(['wood', 'pick', 'kiln', 'shop', 'grid', 'portal', 'beacon', 'city'][stage(a)], 'xl')}<span class="grow"><b>${esc(a.name)}</b><small>${stages[stage(a)][0]} · ${a.mods.length ? a.mods.length + ' 个拓展' : '基础世界'} · 已游玩 ${duration(a.played)}</small>${a.mods.length ? '<small class="packnames">' + a.mods.map((m) => packs[m][0]).join(' · ') + '</small>' : ''}<small>上次保存　${new Date(a.saved).toLocaleString('zh-CN')}</small></span>${a.id === selected ? '◆' : ''}`,
+        'world row ' + (a.id === selected ? 'selected' : ''),
+      ),
+    )
+    .join('');
+  shell(
+    '选择世界',
+    muteStorage ? '⚠ 仅内存保存' : worlds.length + ' 个本地存档',
+    `<div class="scroll worlds">${rows || `<div class="empty">${icon('bench', 'huge')}<h3>这里还没有世界</h3><p>创建第一座浮岛，从一根原木开始。</p>${btn('new', '＋ 创建新世界', 'green')}</div>`}</div>
+ <div class="actions secondary">${btn('import', '导入存档')}${btn('export', '导出', '', !w)}${btn('rename', '重命名', '', !w)}${btn('copy', '复制', '', !w)}${btn('delete', '删除', 'danger', !w)}</div>`,
+    btn('home', '返回') + (w ? btn('new', '新建世界') + btn('enter', '进入世界', 'green') : ''),
+    'worldPanel',
+  );
+}
+function packRow(k, side) {
+  const [name, type, ic, desc] = packs[k];
+  let body = `${icon(ic, 'lg')}<span class="grow"><b>${name} <em>${type}</em></b><small>${desc}</small></span>${side ? '<strong>' + (side === 'add' ? '＋' : '−') + '</strong>' : ''}`;
+  return side ? btn(side + ':' + k, body, 'packrow row') : '<div class="packrow row">' + body + '</div>';
+}
+function catalog() {
+  page = 'catalog';
+  shell(
+    '拓展包图鉴',
+    '7 个可选拓展',
+    `<div class="scroll catalog">${Object.keys(packs)
+      .map((k) => packRow(k))
+      .join('')}</div>`,
+    btn('home', '返回') + btn('new', '创建新世界', 'green'),
+    'big',
+  );
+}
+function create() {
+  page = 'new';
+  shell(
+    '创建世界',
+    '拓展包随存档固定',
+    `<label class="name">世界名称 <input id="worldname" value="${esc(draft)}" maxlength="32" placeholder="输入世界名称" autocomplete="off"></label>
+ <div class="actions presets">${btn('preset:base', '仅基础')}${btn('preset:tech', '科技工厂')}${btn('preset:adventure', '田园冒险')}${btn('preset:all', '全部启用')}</div>
+ <div class="pools"><div>${title('可用拓展', 7 - chosen.length)}<div class="scroll" id="pool">${
+   Object.keys(packs)
+     .filter((k) => !chosen.includes(k))
+     .map((k) => packRow(k, 'add'))
+     .join('') || '<p>已全部启用</p>'
+ }</div></div>
+ <div>${title('已选拓展', chosen.length)}<div class="scroll" id="chosen">${chosen.map((k) => packRow(k, 'remove')).join('')}<div class="packrow row fixed">${icon('wood', 'lg')}<span><b>基础世界　🔒</b><small>始终启用 · 可独立完成全部主线</small></span></div></div></div></div>`,
+    btn('worlds', '取消') + btn('create', '创建并进入', 'green'),
+    'big',
+  );
+}
+function enter(w) {
+  s = w;
+  selected = w.id;
+  page = 'game';
+  tab = 'craft';
+  filter = 'all';
+  view = 'craft';
+  pack = w.mods[0] || '';
+  search = '';
+  target = '';
+  last = Date.now();
+  acc = 0;
+  const gap = Math.floor((last - w.saved) / 1000);
+  if (settings.offline && gap >= 1) {
+    const before = { ...s.bag };
+    CV.advance(s, gap);
+    const gains = Object.keys(s.bag)
+      .filter((k) => s.bag[k] > (before[k] || 0))
+      .map((k) => names[k] + ' +' + (s.bag[k] - (before[k] || 0)));
+    if (gap > 30 && gains.length)
+      modal(
+        box(
+          '欢迎回来',
+          '<p>离线运行 ' +
+            duration(Math.min(gap, 14400)) +
+            '，以下是扣除消耗后的净增量。</p><p>' +
+            gains.join('　') +
+            '</p>',
+        ),
+      );
+  }
+  save();
+  app.className = 'game';
+  app.innerHTML = `
+ <header class="panel"><div class="brandSmall">${icon('wood')}<b>Craftiverse</b></div><div id="worldLabel">${esc(w.name)}</div><span class="grow"></span><span id="saved"></span>${btn('guide', '发展路线', 'flat')}${btn('pause', '☰　菜单', 'flat')}</header>
+ <nav id="mobile"></nav>
+ <div id="columns">
+ <section class="panel" id="left"><div id="gatherHead"></div><div class="scroll" id="areas"></div><div id="food"></div></section>
+ <section class="panel" id="center"><nav id="tabs"></nav><div id="filters"></div><div id="content" class="scroll"></div></section>
+ <aside><section class="panel" id="goal"></section><section class="panel" id="bag">${title('仓库', '点击查看来源')}<input id="search" placeholder="搜索物品…" aria-label="搜索物品"><div id="items" class="scroll"></div></section></aside>
+ </div>`;
+  render();
+}
+// Keep focused controls, scrolling and pointer capture intact while counters change.
+const template = document.createElement('template');
+function patch(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) {
+    a.replaceWith(b.cloneNode(true));
+    return;
+  }
+  if (a.nodeType === 3) {
+    if (a.data !== b.data) a.data = b.data;
+    return;
+  }
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  sync(a, b);
+}
+function sync(a, b) {
+  let n = b.childNodes.length;
+  while (a.childNodes.length > n) a.lastChild.remove();
+  for (let i = 0; i < n; i++)
+    if (a.childNodes[i]) patch(a.childNodes[i], b.childNodes[i]);
+    else a.append(b.childNodes[i].cloneNode(true));
+}
+const prev = new WeakMap();
+function put(id, html) {
+  const e = $(id);
+  if (prev.get(e) === html) return;
+  prev.set(e, html);
+  template.innerHTML = html;
+  sync(e, template.content);
+}
+function costs(o) {
+  return Object.entries(o)
+    .map(([k, n]) =>
+      btn(
+        'info:' + k,
+        icon(k) + names[k] + ' ' + amount(count(s, k)) + '/' + n,
+        'chip ' + (count(s, k) >= n ? 'enough' : 'short'),
+      ),
+    )
+    .join('');
+}
+function recipe(r) {
+  const { id, cost, n, type, max, desc } = r,
+    open = unlocked(s, r),
+    num = s.made[id] || 0,
+    done = num >= max,
+    can = ['cpu', 'provider', 'bus'].includes(id) && CV.channels(s) >= CV.capacity(s) ? 0 : afford(s, cost),
+    batch = Math.min(64, can);
+  let info = desc;
+  if (open && !done && ['cpu', 'provider', 'bus'].includes(id) && CV.channels(s) >= CV.capacity(s))
+    info = '频道已满，请先建造致密线缆';
+  if (type === 'machine' && id !== 'wheel') {
+    const { input, output, period } = CV.line(s, r);
+    info =
+      (Object.keys(input).length ? list(input) + ' → ' : '') +
+      list(output) +
+      ' / ' +
+      Number(period.toFixed(2)) +
+      ' 秒（单台） ' +
+      desc;
+  }
+  const lack = r.need.filter((k) => !has(s, k)).map((k) => btn('locate:' + k, names[k] + ' ›', 'link'));
+  if (id === 'spire' && !open) lack.push('双龙成年');
+  return `<article data-id="${id}" class="recipe ${done ? 'done' : !open ? 'locked' : can ? 'ready' : ''}"><div class="row">${icon(id, 'lg')}<div class="grow"><b>${names[id]}${n > 1 ? ' ×' + n : ''}</b> ${num ? '<em>已建 ' + num + '</em>' : ''}
+ ${info ? '<small>' + info + '</small>' : ''}</div>
+ ${done ? '<em>✓ 完成</em>' : open ? btn('make:' + id, type === 'item' ? '合成' : type === 'machine' ? '建造' : '制作', can ? 'green' : '', !can) + (type === 'item' ? btn('batch:' + id, '×' + Math.max(1, batch), 'batch', batch < 2) : '') : '<em>未解锁</em>'}</div>
+ ${done ? '' : '<div class="costs">' + costs(cost) + '</div>'}${!open ? '<small class="warn">需要 ' + lack.join(' ') + '</small>' : ''}</article>`;
+}
+function checklist() {
+  const steps = [
+    ['wood', '采集 2 个原木', count(s, 'wood') * 4 + count(s, 'plank') >= 6],
+    ['plank', '合成 2 次木板', count(s, 'plank') >= 6],
+    ['bench', '建造工作台', has(s, 'bench')],
+    ['stick', '用木板制作木棍', count(s, 'stick') >= 2 || has(s, 'pick')],
+    ['pick', '制作木镐，开放石场', has(s, 'pick')],
+    ['kiln', '用 8 个圆石砌成熔炉', has(s, 'kiln')],
+  ];
+  if (has(s, 'bench')) steps.splice(0, 3);
+  const todo = steps.findIndex((a) => !a[2]);
+  return (
+    '<div class="trail"><b>新手指引</b>' +
+    steps
+      .map(
+        ([id, t, done], i) =>
+          '<div class="row ' +
+          (i === todo ? 'current' : '') +
+          '">' +
+          icon(id) +
+          '<span class="grow">' +
+          t +
+          '</span>' +
+          (done ? '✓' : i === todo ? '下一步' : '◇') +
+          '</div>',
+      )
+      .join('') +
+    '</div>'
+  );
+}
+function baseRecipes() {
+  const filt = recipes.filter(
+    (r) =>
+      r.pack === 'base' &&
+      (filter === 'book' ||
+        (unlocked(s, r) &&
+          (s.made[r.id] || 0) < r.max &&
+          (filter === 'all' || (filter === 'able' ? afford(s, r.cost) > 0 : r.type === filter)))),
+  );
+  const goal = stages[stage(s)][1];
+  if (filter === 'all') filt.sort((a, b) => Number(b.id === goal) - Number(a.id === goal));
+  return (
+    filt.map(recipe).join('') + (filter === 'all' && stage(s) < 2 ? checklist() : '') ||
+    '<p class="hint">当前没有符合条件的配方。切换到「图鉴」查看前置条件。</p>'
+  );
+}
+function forecast() {
+  const changes = CV.forecast(s);
+  const body = changes
+    .map(
+      ([k, net, n]) =>
+        '<div class="row projected">' +
+        icon(k) +
+        '<span class="grow">' +
+        names[k] +
+        '</span><span class="' +
+        (net < 0 ? 'warn' : 'enough') +
+        '">' +
+        (net > 0 ? '+' : '') +
+        net +
+        '</span><b>→ ' +
+        n +
+        '</b></div>',
+    )
+    .join('');
+  modal(
+    box(
+      '未来 60 秒',
+      '<p>按当前设备、库存、订单和食物效果推演，不包含手动操作。右侧为预计结余。</p>' +
+        (body || '<p>预计库存不变。检查生产线是否暂停、缺料或过载。</p>') +
+        '<small>仓库中点选材料可设置保留量。</small>',
+      btn('forecast', '重新计算') + btn('close', '完成', 'green'),
+    ),
+  );
+}
+function factory() {
+  const rows = Object.keys(s.made)
+    .filter((k) => byId[k].type === 'machine')
+    .map((k) => {
+      const r = byId[k],
+        { input, output, period, status } = CV.line(s, r);
+      return `<article class="recipe"><div class="row">${icon(k, 'lg')}<div class="grow"><b>${names[k]} ×${s.made[k]}</b> <em class="${status ? 'warn' : ''}">${status || '运行中'}</em><small>${k === 'wheel' ? '额定容量 ' + 256 * s.made[k] + ' SU' : (Object.keys(input).length ? list(input) + ' → ' : '') + list(output) + ' / ' + (period / s.made[k]).toFixed(2) + ' 秒'}</small></div>${btn('toggle:' + k, s.off[k] ? '启动' : '暂停', s.off[k] ? 'green' : '')}</div>${k === 'wheel' ? '' : bar(s.work[k] || 0)}</article>`;
+    });
+  return (
+    btn('forecast', '查看 60 秒生产预测　›', 'flat forecast') +
+    '<p class="hint">全岛速度 ×' +
+    CV.speed(s).toFixed(1) +
+    ' · 同类设备合并生产。按首次建造顺序取料，暂停可留出原料。</p>' +
+    (rows.join('') || '<p class="hint">建好工作台后可开辟麦田。建好铁匠工坊后可自动伐木、采石、挖矿。</p>')
+  );
+}
+function packControl() {
+  const [load, cap] = CV.stress(s);
+  switch (pack) {
+    case 'create':
+      return `应力 ${load} / ${cap} SU　${load > cap ? '<b class="warn">过载停机</b>' : '传动正常'}${bar(load / (cap || 1))}<div class="actions">${[8, 16, 32, 64].map((n) => btn('rpm:' + n, n + ' RPM', s.rpm === n ? 'on' : '')).join('')}</div><small>转速每翻倍，速度与负载同步翻倍。过载时请降速或增建水轮。机械手将齿轮安装在铁板上，再用顺序装配线制成精密构件。</small>`;
+    case 'ae': {
+      const valid = recipes.filter((r) => r.type === 'item' && unlocked(s, r));
+      if (!valid.some((r) => r.id === target)) target = valid[0].id;
+      return `频道 ${CV.channels(s)} / ${CV.capacity(s)}　订单 ${s.orders.length} / ${CV.slots(s)}
+ <small>每个订单占用一对 CPU 和供应器。每秒合成一次。建造存储元件后会自动制作缺失的中间材料。</small>
+ <div class="actions">${btn('prev', '◀')}<b>${names[target]}</b>${btn('next', '▶')}${[1, 8, 16, 128]
+   .filter((n) => n < 128 || has(s, 'drive'))
+   .map((n) => btn('order:' + n, '×' + n, '', s.orders.length >= CV.slots(s)))
+   .join('')}</div>${costs(byId[target].cost)}
+ ${has(s, 'bus') ? '<div class="actions">维持库存 ' + (s.stock ? names[s.stock.id] + ' ×' + s.stock.n : '关闭') + [16, 64, 128].map((n) => btn('stock:' + n, '设为 ' + n)).join('') + btn('stock:0', '关闭') + '</div><small>使用上方选中的样板。低于目标时占用空闲 CPU 补货，关闭后已有订单继续。</small>' : ''}
+ ${s.orders.map((o, i) => '<div class="row">' + names[o.id] + ' · 剩 ' + o.left + ' 次 ' + (CV.pattern(s, o.id) ? '执行 ' + names[CV.pattern(s, o.id)] : '等待原料') + btn('cancel:' + i, '取消') + '</div>').join('')}`;
+    }
+    case 'thermal':
+      return (
+        '共享电量 ' +
+        count(s, 'rf') +
+        ' RF<small>能源炉消耗煤炭，磨粉机产出铁粉与矿渣。红石炉炼铁，感应炉回收矿渣。</small>'
+      );
+    case 'mek':
+      return (
+        '共享电量 ' +
+        count(s, 'rf') +
+        ' RF · 氧气 ' +
+        count(s, 'oxygen') +
+        btn('rich', s.rich ? '富集仓 · 污浊粉模式' : '富集仓 · 铁矿模式', 'flat') +
+        (has(s, 'inject') ? btn('quad', s.quad ? '净化仓 · 晶片模式' : '净化仓 · 铁矿模式', 'flat') : '') +
+        '<small>点击切换。两倍线直接富集铁矿。三倍线需净化仓 → 破碎机 → 富集仓（污浊粉）→ 充能冶炼炉。四倍线在净化前加入化学压射仓，切换到晶片和污浊粉模式。</small>'
+      );
+    case 'farm':
+      return (
+        '热餐 ' +
+        (s.buff.soup ? Math.ceil(s.buff.soup) + ' 秒' : '未生效') +
+        '　' +
+        btn('auto', '自动续餐 ' + (s.auto ? '开' : '关'), '', !has(s, 'feast')) +
+        '<small>制作有机肥，放入堆肥箱熟化。厨锅产出的炖菜可在采集区食用。</small>'
+      );
+    case 'calamity': {
+      const b = CV.bosses[s.wins];
+      return b
+        ? '<img class="scene" alt="" src="' +
+            Landscape.vignette(s.wins) +
+            '">第 ' +
+            (s.wins + 1) +
+            ' / 3 关 · ' +
+            b[0] +
+            '　' +
+            btn('fight', '挑战', 'green', !CV.startBoss(s)) +
+            '<small>需要 ' +
+            names[b[1]] +
+            ' · 获胜获得 ' +
+            names[b[2]] +
+            '。失败可重试。</small>'
+        : '全部首领已击败 · 可制作灾厄圣物';
+    }
+    case 'ice':
+      return (
+        '<img class="scene" alt="龙巢" src="' +
+        Landscape.vignette(3, s.dragons) +
+        '">' +
+        ['fire', 'frost']
+          .map((k) => {
+            const n = s.dragons[k];
+            return (
+              '<div class="row">' +
+              icon(k) +
+              names[k] +
+              ' ' +
+              (n
+                ? n === 4
+                  ? '成年'
+                  : '阶段 ' + n + btn('feed:' + k, '喂养 · 面包 ×' + n, '', count(s, 'bread') < n)
+                : s.inc?.type === k
+                  ? '孵化中 ' + Math.ceil(s.inc.t) + ' 秒'
+                  : ['lava', 'water']
+                      .map((v) =>
+                        btn(
+                          'hatch:' + k + ':' + v,
+                          v === 'lava' ? '熔岩' : '水池',
+                          '',
+                          !has(s, 'hatch') || !!s.inc,
+                        ),
+                      )
+                      .join('')) +
+              '</div>'
+            );
+          })
+          .join('') +
+        '<small>探索龙巢轮流获得两种蛋。火龙用熔岩，冰龙用水池。每条成年龙每 6 秒消耗 2 铁锭和 1 龙鳞锻造 1 龙钢（需锻炉）。</small>' +
+        bar(s.forgeTime / 6)
+      );
+  }
+}
+function render() {
+  if (!s) return;
+  const i = stage(s),
+    [name, k, desc] = stages[i];
+  put('saved', muteStorage ? '⚠ 请导出' : '✓ 自动保存');
+  $('worldLabel').textContent = (muteStorage ? '⚠ 请导出 · ' : '') + s.name;
+  put(
+    'mobile',
+    [
+      ['gather', '采集'],
+      ['craft', '工坊'],
+      ['bag', '进度与仓库'],
+    ]
+      .map(([v, l]) => btn('view:' + v, l, view === v ? 'on' : ''))
+      .join(''),
+  );
+  $('columns').dataset.view = view;
+  put('gatherHead', title('手动采集', '按住连续采集'));
+  put(
+    'areas',
+    areas
+      .map(([label, id, req, , mod], j) => {
+        if (mod && !s.mods.includes(mod)) return '';
+        const ok = has(s, req);
+        return btn(
+          'gather:' + j,
+          `${icon(id, 'lg')}<span class="grow"><b>${label}</b><small>${ok ? list(CV.yieldOf(s, j)) : '需要' + names[req]}</small></span><span>${ok ? amount(count(s, id)) : '◇'}</span><i></i>`,
+          'area row a' + j,
+          !ok,
+        );
+      })
+      .join(''),
+  );
+  put(
+    'food',
+    ['bread', ...(s.mods.includes('farm') ? ['soup'] : [])]
+      .map((id) =>
+        btn(
+          'eat:' + id,
+          icon(id) +
+            names[id] +
+            ' ×' +
+            count(s, id) +
+            '　' +
+            (s.buff[id] ? Math.ceil(s.buff[id]) + 's' : id === 'bread' ? '采集 ×2' : '生产 +50%'),
+          'flat',
+          !!s.buff[id] || !count(s, id),
+        ),
+      )
+      .join(''),
+  );
+  put(
+    'tabs',
+    [
+      ['craft', '合成'],
+      ['factory', '生产线'],
+      ['mods', '拓展包' + (s.mods.length ? ' · ' + s.mods.length : '')],
+    ]
+      .map(([t, l]) => btn('tab:' + t, l, t === tab ? 'on' : ''))
+      .join(''),
+  );
+  put(
+    'filters',
+    tab === 'craft'
+      ? [
+          ['all', '已解锁'],
+          ['able', '可制作'],
+          ['item', '材料'],
+          ['machine', '设备'],
+          ['book', '图鉴'],
+        ]
+          .map(([f, l]) => btn('filter:' + f, l, filter === f ? 'on' : ''))
+          .join('')
+      : tab === 'mods'
+        ? s.mods.map((m) => btn('mod:' + m, icon(packs[m][2]) + packs[m][0], pack === m ? 'on' : '')).join('')
+        : '',
+  );
+  put(
+    'content',
+    tab === 'craft'
+      ? baseRecipes()
+      : tab === 'factory'
+        ? factory()
+        : !pack
+          ? '<p class="hint">此世界仅启用基础玩法。创建新世界时可选择拓展包。</p>'
+          : '<div class="control">' +
+            packControl() +
+            '</div>' +
+            recipes
+              .filter((r) => r.pack === pack)
+              .map(recipe)
+              .join(''),
+  );
+  put(
+    'goal',
+    '<img class="town" alt="" src="' +
+      Landscape.town(i) +
+      '">' +
+      title('阶段 ' + String(i + 1).padStart(2, '0'), btn('guide', '路线 ›', 'link')) +
+      '<h3>' +
+      name +
+      '</h3>' +
+      bar(i / 7, 'gold') +
+      '<p>' +
+      desc +
+      '</p>' +
+      (k ? btn('locate:' + k, icon(k) + '目标 · ' + names[k] + '　›', 'flat') : ''),
+  );
+  const items = Object.keys({ ...s.bag, ...s.reserve }).filter(
+    (k) =>
+      (s.bag[k] > 0 || s.reserve[k]) &&
+      (names[k].includes(search) || k.toLowerCase().includes(search.toLowerCase())),
+  );
+  put(
+    'items',
+    items
+      .map((k) =>
+        btn(
+          'info:' + k,
+          icon(k) +
+            '<span>' +
+            names[k] +
+            (s.reserve[k] ? ' ◇' : '') +
+            '</span><b>' +
+            amount(count(s, k)) +
+            '</b>',
+          'stock',
+        ),
+      )
+      .join('') || '<p class="hint">' + (search ? '没有匹配的物品' : '点击林地，收集第一根原木。') + '</p>',
+  );
+}
+function achievements() {
+  return s.mods.length
+    ? '<h3>拓展目标</h3>' +
+        s.mods
+          .map((k) => {
+            const id = CV.milestones[k];
+            return (
+              '<div class="row step">' +
+              icon(packs[k][2]) +
+              '<span class="grow">' +
+              packs[k][0] +
+              '</span>' +
+              btn('locate:' + id, (has(s, id) ? '✓ ' : '') + names[id] + ' ›', 'flat') +
+              '</div>'
+            );
+          })
+          .join('')
+    : '';
+}
+function celebrate() {
+  modal(
+    box(
+      '云上之城落成',
+      '<img class="town" alt="云上之城" src="' +
+        Landscape.town(7) +
+        '"><h3>主线完成</h3><p>从一根原木到云上之城，共用时 ' +
+        duration(s.played) +
+        '，建成 ' +
+        CV.machines.reduce((n, r) => n + (s.made[r.id] || 0), 0) +
+        ' 台设备。你可以继续经营这座岛。</p>' +
+        achievements(),
+      btn('close', '继续建造', 'green'),
+    ),
+  );
+  if (settings.animate)
+    for (let j = 0; j < 48; j++) {
+      const p = document.createElement('i');
+      p.className = 'confetti';
+      p.style.background = ['#ffdf6a', '#9ad763', '#62dbe8', '#ff8557'][j % 4];
+      dlg.append(p);
+      const a = j * 0.73;
+      p.animate(
+        [
+          { transform: 'translate(0,0)' },
+          { transform: 'translate(' + Math.cos(a) * 220 + 'px,' + Math.sin(a) * 175 + 'px) rotate(210deg)' },
+          { transform: 'translate(' + Math.cos(a) * 240 + 'px,350px) rotate(460deg)', opacity: 0 },
+        ],
+        { duration: 1400 + j * 19, easing: 'ease-out' },
+      ).onfinish = () => p.remove();
+    }
+}
+function guide() {
+  modal(
+    box(
+      '发展路线',
+      stages
+        .map(
+          ([name, k, d], i) =>
+            `<div class="step ${i === stage(s) ? 'current' : ''}"><b>${i < stage(s) ? '✓' : i + 1}　${name}</b><small>${d}</small>${k ? btn('locate:' + k, icon(k) + names[k], 'flat') : ''}</div>`,
+        )
+        .join('') +
+        achievements() +
+        '<p>每种设备最多建造 8 台。若生产线耗尽原料，请在生产线页暂停下游设备。拓展独立于主线。</p>',
+    ),
+  );
+}
+function info(id) {
+  const found = areas.filter(
+    (a) =>
+      (a[3][id] || (a[1] === 'scale' && ['fireEgg', 'iceEgg'].includes(id))) &&
+      (!a[4] || s.mods.includes(a[4])),
+  );
+  const from = recipes.filter((r) => enabled(s, r) && ((r.out || r.id) === id || r.output?.[id]));
+  const b = CV.bosses.find((a) => a[2] === id);
+  let body =
+    found
+      .map((a) => '<p>手动采集 · ' + a[0] + (a[2] ? '（需要' + names[a[2]] + '）' : '') + '</p>')
+      .join('') +
+    (b ? '<p>挑战 ' + b[0] + ' 获得</p>' : '') +
+    (id === 'steel' ? '<p>需要成年龙和龙息锻炉</p>' : '') +
+    from
+      .map(
+        (r) =>
+          '<div class="step">' +
+          btn('locate:' + r.id, icon(r.id) + names[r.id] + '　›', 'flat') +
+          '<small>' +
+          (r.pack === 'base' ? '基础世界' : packs[r.pack][0]) +
+          ' · ' +
+          list(r.cost) +
+          '</small></div>',
+      )
+      .join('');
+  const reserve =
+    '<div class="step"><b>库存保留量　' +
+    (s.reserve[id] || 0) +
+    '</b><small>生产线、自动订单和自动续餐不会动用保留量。手动操作仍可消耗。</small><div class="actions">' +
+    [0, 4, 16, 64, 128]
+      .map((n) => btn('reserve:' + id + ':' + n, n || '关闭', (s.reserve[id] || 0) === n ? 'on' : ''))
+      .join('') +
+    '</div></div>';
+  modal(box(names[id] + '　×' + count(s, id), reserve + (body || '可在对应拓展包中获得。')));
+}
+function options() {
+  modal(
+    box(
+      '设置',
+      [
+        ['sound', '交互音效'],
+        ['animate', '场景动画'],
+        ['offline', '离线生产（最多 4 小时）'],
+      ]
+        .map(
+          ([k, l]) =>
+            '<div class="row option"><span class="grow">' +
+            l +
+            '</span>' +
+            btn('opt:' + k, settings[k] ? '开启' : '关闭', settings[k] ? 'green' : '') +
+            '</div>',
+        )
+        .join('') + '<p>设置对所有世界生效。建议定期导出存档，浏览器清理站点数据后无法找回本地进度。</p>',
+    ),
+  );
+}
+function about() {
+  modal(
+    box(
+      '关于 Craftiverse',
+      `<p>Craftiverse 是一个独立开发、免费且开源的社区项目，灵感来源于 Minecraft、GrindCraft 及相关模组的游戏机制。</p>
+ <p>本项目并非 Minecraft 官方产品，未获得 Mojang Studios 或 Microsoft 的认可，与其不存在官方关联。</p>
+ <p>所有第三方名称、商标及素材的权利归其各自权利人所有。项目开源许可证仅适用于其明确覆盖的内容，不代表对第三方知识产权的授权。</p>
+ <p>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
+ <small>v0.1.0 · MIT · 内置原创像素素材，拓展机制为本作简化改编。</small>`,
+    ),
+  );
+}
+function menu() {
+  save();
+  modal(
+    box(
+      '世界菜单',
+      '<p>' +
+        esc(s.name) +
+        ' · ' +
+        duration(s.played) +
+        '</p><div class="stack">' +
+        btn('close', '继续游戏', 'green') +
+        btn('guide', '发展路线') +
+        btn('options', '设置') +
+        btn('art', '资源包') +
+        btn('export', '导出当前存档') +
+        btn('quit', '保存并退出') +
+        '</div><small>菜单打开时生产继续。</small>',
+      '',
+    ),
+  );
+}
+function download(data, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = name + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const aliases = {
+  oak_log: 'wood',
+  oak_planks: 'plank',
+  cobblestone: 'stone',
+  iron_ore: 'ore',
+  iron_ingot: 'iron',
+  redstone: 'dust',
+  wheat: 'grain',
+  diamond: 'gem',
+  quartz: 'crystal',
+  gold_ingot: 'gold',
+  stone_bricks: 'brick',
+  crafting_table: 'bench',
+  wooden_pickaxe: 'pick',
+  stone_pickaxe: 'stonePick',
+  iron_pickaxe: 'ironPick',
+  stone_axe: 'axe',
+  furnace: 'kiln',
+  blast_furnace: 'smelt',
+  grass_block: 'grass',
+  grass_block_top: 'grass',
+  nether_star: 'star',
+  furnace_front: 'kiln',
+  blast_furnace_front: 'smelt',
+  crafting_table_front: 'bench',
+  iron_bars: 'sheet',
+  redstone_block: 'grid',
+  redstone_torch: 'circuit',
+  end_portal_frame_top: 'portal',
+  bricks: 'brick',
+  cogwheel: 'gear',
+  deployer: 'deployer',
+  incomplete_precision_mechanism: 'frame',
+  chemical_injection_chamber: 'inject',
+  chemical_infuser: 'infuse',
+  export_bus: 'bus',
+  water_wheel: 'wheel',
+  iron_sheet: 'sheet',
+  precision_mechanism: 'module',
+  mechanical_press: 'roller',
+  crushing_wheel: 'crush',
+  mechanical_mixer: 'mixer',
+  encased_fan: 'fan',
+  logic_processor: 'chip',
+  controller: 'network',
+  pattern_provider: 'provider',
+  crafting_unit: 'cpu',
+  storage_cell_1k: 'drive',
+  dust_iron: 'powder',
+  dirty_dust_iron: 'dirty',
+  clump_iron: 'clump',
+  enrichment_chamber: 'enrich',
+  electrolytic_separator: 'split',
+  purification_chamber: 'purify',
+  energized_smelter: 'electric',
+  wind_generator: 'wind',
+  machine_pulverizer: 'pulver',
+  machine_furnace: 'rfKiln',
+  machine_smelter: 'induct',
+  dynamo_stirling: 'dynamo',
+  organic_compost: 'compost',
+  rich_soil: 'soil',
+  cooking_pot: 'pot',
+  cutting_board: 'board',
+  vegetable_soup: 'soup',
+  carrot: 'veg',
+  tomato: 'veg',
+  dragonsteel_fire_ingot: 'steel',
+  dragonsteel_ice_ingot: 'steel',
+  dragon_scales_red: 'scale',
+  dragonegg_red: 'fireEgg',
+  dragonegg_blue: 'iceEgg',
+};
+function art() {
+  const keys = { ...names, grass: '资源包图标' };
+  modal(
+    box(
+      '资源包',
+      '<p>按文件名替换物品图标，可多选透明 PNG。推荐 16 或 32 像素正方形，最大 256 像素。点击图标可下载当前 PNG 作为重绘模板。仅导入你有权使用的素材。</p><div class="actions">' +
+        btn('textures', '导入 PNG', 'green') +
+        btn('folder', '导入文件夹') +
+        btn('manifest', '下载 ID 表') +
+        btn('restore', '恢复内置', '', !Art.custom.size) +
+        '</div><p>已替换 ' +
+        Art.custom.size +
+        ' 张 · 对所有世界生效</p><div class="preview">' +
+        Object.entries(keys)
+          .map(([k, v]) =>
+            btn(
+              'png:' + k,
+              icon(k, 'lg') +
+                '<span>' +
+                v +
+                (Art.custom.has(k) ? ' ✓' : '') +
+                '<small>' +
+                k +
+                '.png</small></span>',
+            ),
+          )
+          .join('') +
+        '</div>',
+    ),
+    true,
+  );
+}
+function artDB(write = false) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('craftiverse-art', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('skins');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result,
+        tr = db.transaction('skins', write ? 'readwrite' : 'readonly'),
+        obj = tr.objectStore('skins');
+      if (write) obj.put([...Art.custom], 'icons');
+      else {
+        const q = obj.get('icons');
+        q.onsuccess = () => {
+          for (const [k, url] of q.result || [])
+            if (typeof url === 'string' && /^data:image\/png;base64,[a-z0-9+/=]+$/i.test(url))
+              Art.custom.set(k, url);
+        };
+      }
+      tr.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tr.onabort = () => reject(tr.error);
+    };
+  });
+}
+async function storeArt() {
+  try {
+    await artDB(true);
+  } catch {
+    toast('资源包无法持久保存，本次会话有效');
+  }
+  if (s) render();
+  else if (page === 'home') home();
+  if (dlg.open) art();
+}
+$('folder').onchange = $('textures').onchange = async (e) => {
+  const files = [...e.target.files].filter((f) => /\.png$/i.test(f.name));
+  e.target.value = '';
+  let n = 0;
+  const chosenFiles = new Map();
+  for (const f of files) {
+    const base = f.name.replace(/\.png$/i, ''),
+      k = Object.hasOwn(aliases, base) ? aliases[base] : base;
+    if (!(Object.hasOwn(names, k) || k === 'grass') || f.type !== 'image/png' || f.size > 262144) continue;
+    if (base === k || !chosenFiles.has(k)) chosenFiles.set(k, f);
+  }
+  for (const [k, f] of chosenFiles) {
+    try {
+      const url = await new Promise((ok, no) => {
+        const r = new FileReader();
+        r.onload = () => ok(r.result);
+        r.onerror = no;
+        r.readAsDataURL(f);
+      });
+      if (!url.startsWith('data:image/png;base64,iVBORw0KGgo')) continue;
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      if (img.width !== img.height || img.width > 256) continue;
+      Art.custom.set(k, url);
+      n++;
+    } catch {}
+  }
+  toast('已载入 ' + n + ' 张，跳过 ' + (files.length - n) + ' 张');
+  await storeArt();
+};
+$('loadfile').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 1000000) throw Error('文件过大');
+    const w = CV.load(JSON.parse(await file.text()));
+    w.id = ids();
+    w.saved = Date.now();
+    worlds.unshift(w);
+    selected = w.id;
+    persist();
+    directory();
+    toast('已作为新世界导入');
+  } catch {
+    toast('导入失败，请检查存档格式和版本');
+  }
+};
+function locate(id) {
+  close();
+  const r = byId[id];
+  view = 'craft';
+  if (r.pack === 'base') {
+    tab = 'craft';
+    filter = 'book';
+  } else {
+    tab = 'mods';
+    pack = r.pack;
+  }
+  render();
+  const card = $('content').querySelector('[data-id="' + id + '"]');
+  if (card) {
+    card.scrollIntoView({ block: 'nearest' });
+    if (settings.animate)
+      card.animate([{ outline: '2px solid #ffd470' }, { outline: '2px solid transparent' }], 1400);
+  }
+}
+function challenge() {
+  fight = CV.startBoss(s);
+  if (!fight) return;
+  origin = performance.now();
+  modal(
+    box(
+      CV.bosses[s.wins][0],
+      '<img class="scene" alt="" src="' +
+        Landscape.vignette(s.wins) +
+        '"><p>指针进入绿色区域时点击。命中造成 3 点，偏离造成 1 点。怒气满 5 追加伤害。</p><div id="battle"></div><div id="result">瞄准绿色区域</div><div class="meter"><i id="cursor"></i></div>' +
+        btn('strike', '出击', 'green full') +
+        '<small>每次移动至少等 0.3 秒再出击，退出可重新挑战。</small>',
+      btn('close', '撤退'),
+    ),
+  );
+  battle();
+  dlg.querySelector('[data-act="strike"]').focus();
+  requestAnimationFrame(aim);
+}
+function aim(t) {
+  if (!fight || !$('cursor')) return;
+  phase = (1 - Math.cos((t - origin) * (0.0035 + s.wins * 0.001))) / 2;
+  $('cursor').style.left = phase * 100 + '%';
+  requestAnimationFrame(aim);
+}
+function battle() {
+  $('battle').innerHTML =
+    '耐久 ' +
+    fight.hp +
+    '　怒气 ' +
+    fight.rage +
+    ' / 5　剩余 ' +
+    fight.turns +
+    ' 次' +
+    bar(fight.hp / CV.bosses[s.wins][3], 'gold');
+}
+function collect(j) {
+  const y = CV.gather(s, j);
+  if (!Object.keys(y).length) return;
+  ping(230 + j * 36);
+  render();
+  const b = $('areas').querySelector('[data-act="gather:' + j + '"]');
+  if (b && settings.animate) {
+    const p = b.getBoundingClientRect(),
+      el = document.createElement('div');
+    el.className = 'float';
+    el.textContent = '+' + Object.values(y)[0] + ' ' + names[areas[j][1]];
+    el.style.left = p.left + p.width * 0.32 + 'px';
+    el.style.top = p.top + 'px';
+    document.body.append(el);
+    setTimeout(() => el.remove(), 690);
+  }
+}
+function stopHold() {
+  clearInterval(timer);
+  holding = null;
+}
+app.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('[data-act^="gather:"]');
+  if (!b || b.disabled || e.button !== 0 || !e.isPrimary) return;
+  stopHold();
+  holding = Number(b.dataset.act.split(':')[1]);
+  b.setPointerCapture(e.pointerId);
+  collect(holding);
+  timer = setInterval(() => {
+    if (s && holding !== null) collect(holding);
+  }, 330);
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  window.addEventListener(ev, stopHold, true);
+window.addEventListener('blur', stopHold);
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'worldname') draft = e.target.value;
+  if (e.target.id === 'search') {
+    search = e.target.value.trim();
+    render();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing && e.target.id === 'worldname') dispatch('create');
+  if (e.key === 'Enter' && !e.isComposing && e.target.id === 'rename') dispatch('confirmName');
+  if (e.key !== 'Escape' || dlg.open) return;
+  if (s) menu();
+  else if (page === 'new') directory();
+  else home();
+  e.preventDefault();
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (!b || b.disabled) return;
+  if (b.dataset.act.startsWith('gather:') && e.detail) return;
+  if (!b.dataset.act.startsWith('gather:')) ping();
+  dispatch(b.dataset.act);
+});
+function dispatch(action) {
+  const [a, k, v] = action.split(':'),
+    w = active();
+  switch (a) {
+    case 'home':
+      home();
+      break;
+    case 'worlds':
+      directory();
+      break;
+    case 'new':
+      draft = '新世界 ' + (worlds.length + 1);
+      chosen = [];
+      create();
+      break;
+    case 'catalog':
+      catalog();
+      break;
+    case 'add':
+    case 'remove':
+    case 'preset': {
+      const p = $('pool').scrollTop,
+        q = $('chosen').scrollTop;
+      if (a === 'preset')
+        chosen = {
+          base: [],
+          tech: ['create', 'ae', 'mek', 'thermal'],
+          adventure: ['farm', 'calamity', 'ice'],
+          all: Object.keys(packs),
+        }[k];
+      else if (a === 'add') chosen.push(k);
+      else chosen = chosen.filter((x) => x !== k);
+      create();
+      $('pool').scrollTop = p;
+      $('chosen').scrollTop = q;
+      break;
+    }
+    case 'create': {
+      if (!draft.trim()) {
+        toast('请输入世界名称');
+        return;
+      }
+      const world = CV.fresh(draft.trim(), [...chosen], ids());
+      worlds.unshift(world);
+      enter(world);
+      break;
+    }
+    case 'select': {
+      const top = document.querySelector('.worlds').scrollTop;
+      selected = k;
+      directory();
+      document.querySelector('.worlds').scrollTop = top;
+      break;
+    }
+    case 'enter':
+      if (w) enter(w);
+      break;
+    case 'delete':
+      modal(
+        box(
+          '删除世界',
+          '<p>确定永久删除「' + esc(w.name) + '」？此操作无法撤销。</p>',
+          btn('close', '取消') + btn('removeWorld', '确认删除', 'danger'),
+        ),
+      );
+      break;
+    case 'removeWorld':
+      worlds = worlds.filter((x) => x !== w);
+      persist();
+      close();
+      directory();
+      break;
+    case 'rename':
+      modal(
+        box(
+          '重命名',
+          '<input id="rename" maxlength="32" value="' + esc(w.name) + '">',
+          btn('close', '取消') + btn('confirmName', '保存', 'green'),
+        ),
+      );
+      break;
+    case 'confirmName':
+      if (!$('rename').value.trim()) return toast('名称不能为空');
+      w.name = $('rename').value.trim();
+      persist();
+      close();
+      directory();
+      break;
+    case 'copy': {
+      const copy = CV.load(w);
+      copy.id = ids();
+      copy.name = w.name.slice(0, 27) + ' 副本';
+      copy.saved = Date.now();
+      worlds.unshift(copy);
+      selected = copy.id;
+      persist();
+      directory();
+      break;
+    }
+    case 'import':
+      $('loadfile').click();
+      break;
+    case 'export':
+      save();
+      download(s || w, 'Craftiverse-' + (s || w).name.replace(/[^\w\u4e00-\u9fa5-]/g, '_'));
+      break;
+    case 'options':
+      options();
+      break;
+    case 'opt':
+      settings[k] = !settings[k];
+      try {
+        localStorage.setItem(optKey, JSON.stringify(settings));
+      } catch {
+        toast('设置仅本次有效');
+      }
+      Landscape.animate(settings.animate);
+      document.body.classList.toggle('still', !settings.animate);
+      options();
+      break;
+    case 'art':
+      art();
+      break;
+    case 'folder':
+      $('folder').click();
+      break;
+    case 'png': {
+      const a = document.createElement('a');
+      a.href = Art.sprite(k);
+      a.download = k + '.png';
+      a.click();
+      break;
+    }
+    case 'textures':
+      $('textures').click();
+      break;
+    case 'restore':
+      modal(
+        box(
+          '恢复内置资源',
+          '<p>将移除所有已导入的图标，原始文件不受影响。</p>',
+          btn('art', '取消') + btn('clearArt', '确认恢复', 'danger'),
+        ),
+      );
+      break;
+    case 'clearArt':
+      Art.custom.clear();
+      storeArt();
+      break;
+    case 'manifest':
+      download({ icons: { ...names, grass: '资源包图标' }, aliases }, 'Craftiverse-icons');
+      break;
+    case 'about':
+      about();
+      break;
+    case 'close':
+      close();
+      break;
+    case 'pause':
+      menu();
+      break;
+    case 'quit':
+      save();
+      close();
+      stopHold();
+      s = null;
+      directory();
+      break;
+    case 'guide':
+      guide();
+      break;
+    case 'forecast':
+      forecast();
+      break;
+    case 'locate':
+      locate(k);
+      break;
+    case 'info':
+      info(k);
+      break;
+    case 'reserve':
+      s.reserve[k] = +v;
+      save();
+      info(k);
+      break;
+    case 'view':
+      view = k;
+      break;
+    case 'tab':
+      tab = k;
+      $('content').scrollTop = 0;
+      break;
+    case 'filter':
+      filter = k;
+      $('content').scrollTop = 0;
+      break;
+    case 'mod':
+      pack = k;
+      $('content').scrollTop = 0;
+      break;
+    case 'gather':
+      collect(+k);
+      break;
+    case 'eat':
+      CV.eat(s, k);
+      break;
+    case 'make':
+    case 'batch': {
+      const before = stage(s),
+        r = byId[k],
+        n = a === 'batch' ? Math.min(64, afford(s, r.cost)) : 1;
+      if (CV.make(s, k, n)) {
+        if (k === 'city') celebrate();
+        else if (before !== stage(s)) {
+          ping(780);
+          toast('◆ 进入新阶段 · ' + stages[stage(s)][0]);
+        } else toast((r.type === 'item' ? '获得 ' : '已建成 ') + names[r.out || k] + ' ×' + n * r.n);
+        save();
+      }
+      break;
+    }
+    case 'toggle':
+      s.off[k] = !s.off[k];
+      save();
+      break;
+    case 'auto':
+      s.auto = !s.auto;
+      break;
+    case 'rpm':
+      s.rpm = +k;
+      break;
+    case 'rich':
+      s.rich = !s.rich;
+      break;
+    case 'quad':
+      s.quad = !s.quad;
+      if (s.quad) s.rich = true;
+      break;
+    case 'prev':
+    case 'next': {
+      const all = recipes.filter((r) => r.type === 'item' && unlocked(s, r)).map((r) => r.id);
+      target = all[(all.indexOf(target) + (a === 'next' ? 1 : -1) + all.length) % all.length];
+      break;
+    }
+    case 'stock':
+      s.stock = +k ? { id: target, n: +k } : null;
+      break;
+    case 'order':
+      CV.order(s, target, +k);
+      break;
+    case 'cancel':
+      s.orders.splice(+k, 1);
+      break;
+    case 'hatch':
+      if (!CV.hatch(s, k, v)) toast('请确认龙蛋数量和孵化环境');
+      break;
+    case 'feed':
+      CV.feed(s, k);
+      break;
+    case 'fight':
+      challenge();
+      break;
+    case 'strike': {
+      if (!fight || performance.now() - origin < 300) return;
+      const result = CV.strike(s, fight, phase);
+      if (result === 'win' || result === 'lose') {
+        close();
+        save();
+        toast(
+          result === 'win' ? '挑战成功 · 获得' + names[CV.bosses[s.wins - 1][2]] : '挑战未通过，可立即重试',
+        );
+      } else {
+        origin = performance.now();
+        $('result').textContent = result === 'hit' ? '精准命中！' : '偏离中心';
+        battle();
+        ping(result === 'hit' ? 820 : 180);
+      }
+      break;
+    }
+  }
+  if (s) render();
+}
+function update() {
+  if (!s) return;
+  const now = Date.now();
+  acc += Math.max(0, now - last);
+  last = now;
+  if (acc >= 250) {
+    CV.advance(s, acc / 1000);
+    acc %= 250;
+    if (!document.hidden) render();
+  }
+  if (now - savedAt >= 5000) save();
+}
+setInterval(update, 200);
+document.addEventListener('visibilitychange', () => {
+  stopHold();
+  update();
+  save();
+  if (s && !document.hidden) render();
+});
+window.addEventListener('pagehide', save);
+window.addEventListener('storage', (e) => {
+  if (e.key !== key && e.key !== null) return;
+  if (s) {
+    muteStorage = true;
+    toast('其他页面改动了存档，本页暂停写入，请先导出备份。');
+  } else {
+    read();
+    if (page === 'worlds') directory();
+  }
+});
+read();
+home();
+artDB()
+  .then(() => {
+    if (page === 'home' && !dlg.open) home();
+    if (s) render();
+  })
+  .catch(() => {});
+
+</script>
+  </body>
+</html>

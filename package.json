@@ -1,0 +1,15 @@
+{
+  "name": "craftiverse",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test tests/engine.test.cjs",
+    "test:browser": "node tests/browser.cjs Craftiverse.html && node tests/playthrough.cjs Craftiverse.html",
+    "verify": "npm run build && npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
