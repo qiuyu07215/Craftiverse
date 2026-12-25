@@ -334,6 +334,23 @@ const Landscape = (() => {
       mill(117, 56);
       sails(0.75);
       house(123, 57, 23, 12);
+      // A millrace and the workshop's paddle wheel.
+      for (let i = 0; i < 13; i++) {
+        const x = 61 - Math.floor(i * i / 10);
+        box(x, 56 + i, 16 + i, 1, '#396f8c');
+        box(x + 4 + (i * 7) % 12, 56 + i, 5, 1, '#77cacc');
+      }
+      oval(68, 50, 10, 10, '#432c34');
+      oval(68, 50, 8, 8, '#d49548');
+      oval(68, 50, 6, 6, '#4c3840');
+      for (let i = 0; i < 8; i++) {
+        const a = Math.PI * i / 4;
+        line(68, 50, 68 + Math.cos(a) * 8, 50 + Math.sin(a) * 8, '#d48b45');
+        box(67 + Math.cos(a) * 9, 49 + Math.sin(a) * 9, 3, 2, '#855336');
+      }
+      box(66, 48, 5, 5, '#e3ab61');
+      box(67, 49, 3, 3, '#56383c');
+      box(64, 60, 8, 1, '#fff3ca');
     }
     if (level >= 4) {
       box(151, 32, 3, 23, '#623d35');
@@ -471,6 +488,312 @@ const Landscape = (() => {
     seed = os;
     return c.toDataURL();
   }
+  // A strip of landscape per destination. These scenes share the title-screen
+  // palette and drawing primitives, but never its mutable sky or clock.
+  const postcards = new Map();
+  function panorama(zone, foe = '', enraged = false) {
+    const key = [zone, foe, enraged].join('-');
+    if (postcards.has(key)) return postcards.get(key);
+    const old = [g, seed, windX, windY];
+    const c = document.createElement('canvas');
+    c.width = 240;
+    c.height = 62;
+    g = c.getContext('2d');
+    seed = 4759;
+    const sunset = zone === 'ruins', high = zone === 'sky';
+    const sky = g.createLinearGradient(0, 0, 0, 54);
+    sky.addColorStop(0, sunset ? '#45203d' : high ? '#292556' : '#4192ca');
+    sky.addColorStop(1, sunset ? '#ff9850' : high ? '#b996eb' : '#f9ecc7');
+    box(0, 0, 240, 62, sky);
+    const bright = sunset ? '#ffe18a' : high ? '#d9fbff' : '#fffbcc';
+    oval(183, 19, high ? 14 : 9, high ? 14 : 9, bright);
+    if (high || sunset) {
+      for (let i = 0; i < 80; i++) {
+        const x = rand() * 240, y = rand() * 48;
+        box(x, y, 1, 1, rand() > 0.3 ? bright : '#ffbf80');
+        if (high && i % 12 === 0) {
+          box(x - 1, y, 3, 1, bright);
+          box(x, y - 2, 1, 5, bright);
+        }
+      }
+    } else {
+      cloud(10, 15, 0.66);
+      cloud(68, 10, 0.39);
+      cloud(185, 24, 0.61);
+    }
+    if (high) {
+      for (let i = 0; i < 11; i++) cloud(24 * i - 6, 50 + rand() * 9, 0.82);
+      island(44, 30, 15);
+      island(199, 42, 24);
+      island(152, 46, 7);
+      for (const x of [0, 218]) {
+        box(x, 49, 22, 14, '#2b2850');
+        box(x, 47, 22, 3, '#69c6a6');
+        box(x + 7, 19, 7, 28, '#44406d');
+        box(x + 8, 20, 2, 26, '#8880b0');
+        box(x + 5, 17, 11, 4, '#302c57');
+        line(x + 10, 8, x + 10, 14, '#88faff', 2);
+      }
+      if (!foe) {
+        island(113, 37, 24);
+        for (const x of [102, 120]) {
+          box(x, 13, 6, 25, '#402a63');
+          box(x + 1, 14, 2, 21, '#a79ac4');
+          box(x - 1, 11, 8, 3, '#594684');
+        }
+        box(100, 9, 28, 3, '#ffbe68');
+        line(113, 19, 109, 24, '#6ef7f2', 2);
+        line(113, 19, 117, 24, '#6ef7f2', 2);
+        line(109, 24, 113, 29, '#6ef7f2', 2);
+        line(117, 24, 113, 29, '#6ef7f2', 2);
+      }
+    } else {
+      for (let i = 0; i < 6; i++)
+        mountain(18 + i * 46, 14 + rand() * 14, 62, sunset ? '#70334b' : '#5686a6',
+          sunset ? '#bc5844' : '#8ec1c7', !sunset);
+      if (sunset) {
+        for (let i = 0; i < 18; i++) {
+          const x = i * 14 - 3, y = 21 + rand() * 25;
+          box(x, y, 9, 34, '#432438');
+          box(x, y, 2, 32, '#863644');
+          box(x - 2, y, 13, 3, '#532a41');
+          box(x - 2, y, 13, 1, '#dc7145');
+        }
+        box(0, 45, 240, 18, '#562539');
+        box(0, 50, 240, 12, '#f45726');
+        for (let i = 0; i < 90; i++)
+          box(rand() * 240, 50 + rand() * 12, rand() * 10, 1, i % 3 ? '#ffad35' : '#99223a');
+        for (const x of [23, 195]) {
+          box(x, 24, 20, 24, '#2a1f33');
+          box(x + 2, 26, 16, 9, '#8f3441');
+          box(x + 4, 30, 12, 5, '#f36c27');
+          box(x + 6, 32, 8, 3, '#ffe77d');
+          box(x - 3, 21, 26, 4, '#462439');
+          for (let j = 0; j < 3; j++) box(x + j * 8, 15 - j * 3, 4, 8 + j * 3, '#2e1f37');
+        }
+        for (let x = 58; x < 177; x++)
+          box(x, 48 + Math.floor(Math.sin(x / 4)) * 2, 1, 27, '#311e35');
+        if (!foe) {
+          for (const x of [90, 139]) {
+            box(x, 13, 10, 37, '#301c2f');
+            box(x, 14, 2, 31, '#835049');
+            box(x-2, 11, 14, 4, '#432037');
+          }
+          box(86, 9, 67, 4, '#3b2238');
+          box(90, 8, 59, 1, '#ee9861');
+          box(118, 13, 3, 9, '#372335');
+          for (let i = 0; i < 16; i++) {
+            const w = 6 + Math.floor(i*i / 39);
+            box(119 - w, 19 + i, w*2, 1, '#7d382c');
+            box(120 - w, 19 + i, w, 1, '#f49938');
+          }
+          box(105, 35, 28, 3, '#ffb54c');
+          oval(119, 39, 3, 3, '#763034');
+        }
+      } else {
+        for (let j = 0; j < 55; j++) pine(rand() * 240, 51, 8 + rand() * 19, '#246260', '#347967');
+        box(0, 47, 240, 16, '#459eae');
+        for (let j = 0; j < 56; j++) box(rand() * 240, 47 + rand() * 16, 2 + rand() * 6, 1, '#86d4cf');
+        for (let i = 0; i < 240; i++) {
+          if (zone !== 'village' && i > 72 && i < 167) continue;
+          const y = 42 + Math.round(2 * Math.sin(i / 10)) + rand();
+          box(i, y, 1, 24, zone === 'village' ? '#778b35' : '#523e3f');
+          box(i, y, 1, 8, '#4d7836');
+          box(i, y, 1, 3, '#b5cd51');
+        }
+        if (zone === 'village') {
+          for (let j = 0; j < 3; j++) {
+            box(0, 50 + j * 5, 240, 3, '#70452f');
+            for (let i = 0; i < 240; i += 3) {
+              box(i, 48 + j * 5, 2, 3, '#d1952c');
+              box(i, 46 + j * 5 + rand() * 2, 1, 3, '#ffdd58');
+            }
+          }
+          for (const x of [37, 62, 133, 175]) house(x, 44, 27, x === 133 ? 17 : 13);
+          oak(102, 44, 0.68);
+          for (let j = 0; j < 20; j++) box(114 - j, 44 + j, 4 + j, 1, '#dba257');
+        } else {
+          for (let j = 0; j < 4; j++) {
+            const x = 68 + j * 32;
+            box(x, 40, 4, 21, '#50303b');
+            box(x + 1, 39, 2, 18, '#966039');
+          }
+          for (let i = 63; i < 177; i += 5) box(i, 42, 4, 4, '#a36336');
+          box(60, 41, 120, 2, '#eed797');
+          box(60, 45, 120, 3, '#4f3636');
+          house(36, 42, 23, 10);
+        }
+        if (zone === 'rail') {
+          box(9, 39, 218, 2, '#312938');
+          for (let i = 0; i < 4; i++) {
+            const x = 47 + i * 30, engine = i === 3;
+            box(x, 24, 28, 12, '#332739');
+            box(x + 2, 25, 24, 8, engine ? '#257072' : '#b25532');
+            box(x + 2, 32, 24, 1, '#ffce6e');
+            for (let j = 0; j < 3; j++) box(x + 4 + j * 7, 26, 5, 4, engine ? '#bdded0' : '#74343b');
+            for (const dx of [6, 20]) {
+              oval(x + dx, 36, 4, 4, '#272637');
+              oval(x + dx, 36, 2, 2, '#928787');
+            }
+          }
+          box(138, 17, 13, 9, '#194955');
+          box(137, 16, 15, 2, '#302736');
+          box(140, 19, 6, 4, '#ffd784');
+          box(157, 15, 4, 10, '#322535');
+          box(155, 15, 8, 3, '#46283a');
+          box(164, 26, 3, 5, '#ffe580');
+          for (let j = 0; j < 13; j++) oval(159 - j * 4, 12 - j * 0.56, 1 + Math.floor(j/3), 2, '#faf0d7');
+        }
+        for (const x of [5, 17, 217, 231]) pine(x, 54, 36 + rand() * 29, '#143e44', '#205641');
+      }
+    }
+    const ink = '#211c34', aqua = '#75ffe0', gold = '#ffcc57';
+    function stroke(x, y, u, v, color, w) {
+      line(x-1, y-1, u-1, v-1, ink, w+2);
+      line(x, y, u, v, color, w);
+    }
+    if (foe === 'crab') {
+      for (const d of [-1, 1]) {
+        for (let j = 0; j < 3; j++)
+          stroke(118 + d * 13, 35, 118 + d * (19 + j * 6), 41-j, '#985136', 3);
+        stroke(118 + d * 17, 31, 118 + d * 32, 21, '#b9462c', 4);
+        oval(120 + d * 34, 20, 9, 7, ink);
+        oval(120 + d * 34, 19, 8, 6, '#e96535');
+        line(120 + d * 34, 20, 120 + d * 43, 16, '#284045', 2);
+      }
+      oval(120, 29, 22, 13, ink);
+      oval(120, 29, 20, 12, '#a84633');
+      oval(120, 26, 18, 9, '#e67c41');
+      line(106, 23, 113, 20, '#ffdb87', 3);
+      for (const x of [109, 125]) {
+        box(x, 25, 6, 7, ink);
+        box(x+1, 26, 3, 3, '#fffbbb');
+      }
+    } else if (foe === 'keeper') {
+      for (const d of [-1, 1]) {
+        stroke(116 + d * 9, 34, 116 + d * 10, 45, '#6c4761', 7);
+        stroke(116 + d * 15, 22, 116 + d * 22, 33, '#75364a', 8);
+      }
+      box(102, 19, 36, 19, ink);
+      box(104, 21, 32, 15, '#995555');
+      box(108, 10, 24, 14, ink);
+      box(110, 11, 20, 5, '#a17665');
+      box(112, 18, 16, 2, '#ffcd51');
+      for (let i = 0; i < 4; i++) box(111 + i*5, 27, 3, 6, '#ff9e32');
+      stroke(140, 41, 148, 13, '#c18645', 3);
+      box(138, 9, 24, 10, ink);
+      box(139, 10, 22, 6, '#b7b3b4');
+      box(139, 10, 8, 2, bright);
+    } else if (foe === 'ray') {
+      for (let j=0; j<48; j++) {
+        const w = 48-j, y = Math.round(27 - j*j/160);
+        box(120-j, y, 1, w/3, '#212445');
+        box(120+j, y, 1, w/3, '#212445');
+        box(120-j, y+1, 1, w/4, '#5e59ad');
+        box(120+j, y+1, 1, w/4, '#5e59ad');
+        if (w % 8 < 3) {
+          box(120-j, y+1, 1, 2, aqua);
+          box(120+j, y+1, 1, 2, aqua);
+        }
+      }
+      stroke(120, 38, 110, 51, '#604fa3', 2);
+      stroke(110, 51, 99, 48, '#59a6ec', 2);
+      oval(120, 29, 14, 10, '#302f68');
+      oval(120, 26, 12, 7, '#7870bd');
+      for (const x of [112, 125]) box(x, 27, 4, 3, aqua);
+    } else if (foe === 'bell') {
+      // An overgrown, broken bronze bell hanging between two spectral hands.
+      const fire = enraged ? '#ff6442' : '#e391ff';
+      for (const d of [-1, 1]) {
+        stroke(119 + d * 9, 16, 119 + d * 19, 6, '#3d273b', 2);
+        stroke(119 + d * 18, 8, 119 + d * 30, 10, '#814d50', 2);
+        stroke(119 + d * 25, 10, 119 + d * 28, 3, '#51273d', 2);
+        for (let i = 0; i < 3; i++)
+          stroke(118+d*(32+i*6), 28+i, 118+d*(36+i*5), 39+i, '#764676', 3);
+        oval(120 + d * 37, 42, 9, 5, ink);
+        oval(120 + d * 37, 41, 7, 4, '#a96fb4');
+        oval(120 + d * 37, 39, 3, 3, fire);
+        for (let i = 0; i < 5; i++) box(120 + d * 36 + rand()*9, 14 + rand()*12, 2, 2, fire);
+      }
+      oval(120, 52, 24, 3, '#171628');
+      oval(120, 46, 5, 5, '#a85aaa');
+      oval(119, 44, 3, 4, fire);
+      for (let j = 0; j < 30; j++) {
+        const w = 13 + Math.floor((j / 10)**2) - Math.max(0, 6-j);
+        box(119 - w, 12+j, w*2+2, 1, ink);
+        box(120 - w, 12+j, w*2, 1, '#734451');
+        box(120 - w, 12+j, w, 1, '#b96b42');
+        box(123 - w, 12+j, 3, 1, '#eaa74a');
+        if (j % 16 < 2) box(119 - w, 12+j, w*2+1, 1, gold);
+      }
+      box(96, 39, 48, 5, ink);
+      box(97, 39, 46, 2, gold);
+      oval(120, 24, 10, 6, ink);
+      oval(120, 24, 5, 5, fire);
+      box(119, 21, 2, 6, ink);
+      line(123, 28, 120, 34, ink, 2);
+      line(120, 34, 125, 39, ink, 2);
+    } else if (foe === 'gale') {
+      const light = enraged ? '#ffc461' : aqua, teal = enraged ? '#ab4769' : '#14727b';
+      // Two fin-like sails, a coiling body, paired antlers and long whiskers.
+      for (const d of [-1, 1]) {
+        for (let j = 0; j < 44; j++) {
+          const x = 120 + (15 + j) * d, y = 25 - Math.floor(j * 0.5);
+          const len = 1 + Math.round((44-j) * 0.45 * (0.76 + 0.24*Math.cos(j*0.43)));
+          box(x, y, 1, len+2, ink);
+          box(x, y+1, 1, len, j % 12 === 1 ? '#fff3b9' : '#5ac9c5');
+          box(x, y, 1, 2, gold);
+        }
+      }
+      // Trace each bend from tail to neck. Ink the silhouette first so the
+      // rings of the scales don't turn into black stripes at phone size.
+      const bend = ([x0,y0], [x1,y1], [x2,y2], [x3,y3], r0, r1) => {
+        const curve = [];
+        for (let i = 0; i <= 88; i++) {
+          const t = i/88, u = 1-t;
+          const point = (a,b,c,d) => Math.round(u**3*a + 3*u*u*t*b + 3*u*t*t*c + t**3*d);
+          curve.push([point(x0,x1,x2,x3), point(y0,y1,y2,y3), Math.round(r0*u+r1*t)]);
+        }
+        for (const [x,y,r] of curve) oval(x, y, r+1, r+1, ink);
+        for (const [x,y,r] of curve) oval(x, y, r, r, teal);
+        for (const [x,y,r] of curve) {
+          box(x, y-r, 1, r > 4 ? 2 : 1, light);
+          box(x, y+r-1, 1, 2, '#ffdc82');
+        }
+        for (let i = 8; i < 82; i += 10) {
+          const [x,y,r] = curve[i];
+          box(x, y-r+2, 2, 1, gold);
+          if (r > 4) box(x+1, y-r+3, 1, 1, light);
+        }
+      };
+      bend([170, 40], [163, 60], [144, 50], [127, 44], 1, 4);
+      bend([127, 44], [76, 25], [67, 58], [107, 49], 4, 6);
+      bend([107, 49], [134, 44], [162, 34], [124, 27], 6, 8);
+      line(169, 40, 175, 37, gold, 2);
+      line(169, 40, 169, 34, light, 2);
+      for (const d of [-1, 1]) {
+        stroke(119+d*5, 16, 119+d*16, 4, gold, 2);
+        stroke(119+d*13, 9, 119+d*21, 9, gold, 2);
+        stroke(119+d*6, 21, 119+d*20, 16, teal, 3);
+        line(119+d*6, 29, 119+d*27, 23, '#fff1a9');
+        line(119+d*27, 23, 119+d*36, 29, '#fff1a9');
+      }
+      oval(120, 20, 13, 9, ink);
+      oval(120, 20, 12, 8, teal);
+      oval(120, 28, 8, 6, ink);
+      oval(120, 27, 7, 5, light);
+      for (const d of [-1, 1]) {
+        line(119+d*5, 21, 119+d*9, 19, ink, 3);
+        box(119+d*7, 20, 2, 2, '#fff87a');
+        box(119+d*3, 27, 2, 2, ink);
+      }
+      box(119, 13, 3, 5, gold);
+    }
+    [g, seed, windX, windY] = old;
+    const url = c.toDataURL();
+    postcards.set(key, url);
+    return url;
+  }
   const arenaCache = {};
   function vignette(kind, levels = {}) {
     const k = kind + '-' + Object.values(levels).join('.');
@@ -479,6 +802,7 @@ const Landscape = (() => {
   return {
     town,
     vignette,
+    panorama,
     animate(v) {
       motion = v;
     },

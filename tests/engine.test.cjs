@@ -3,90 +3,70 @@ const assert = require('node:assert/strict');
 const C = require('../engine.js');
 const { recipes, byId, names, areas, has, count, make, advance, gather, stage } = C;
 const mods = Object.keys(C.packs);
-const game = () => C.fresh('测试岛', mods);
+const game = () => C.fresh('测试岛', [...mods], 'test', 937);
 const roundtrip = (s) => C.load(JSON.parse(JSON.stringify(s)));
+const { simulate, opening } = require('./journey.cjs');
 function actuate(s, id, n = 1) {
-  const r = byId[id];
-  assert.ok(r, id);
-  for (const need of r.need) if (!has(s, need)) actuate(s, need);
-  for (let attempt = 0; attempt < 6 && C.afford(s, r.cost) < n; attempt++)
-    for (const [k, q] of Object.entries(r.cost)) {
-      const missing = n * q - count(s, k);
-      if (missing <= 0) continue;
-      let j = areas.findIndex((a) => a[3][k]);
-      if (j >= 0) {
-        const req = areas[j][2];
-        if (req && !has(s, req)) actuate(s, req);
-        for (let i = 0; i < 500 && count(s, k) < q * n; i++) gather(s, j);
-      } else if (byId[k]?.type === 'item') actuate(s, k, Math.ceil(missing / byId[k].n));
-    }
-  assert.ok(make(s, id, n), 'craft ' + id + ' ' + JSON.stringify(r.cost) + ' in ' + JSON.stringify(s.bag));
+  return simulate(C, s, [[id, n]]);
 }
-test('all 128 pack subsets preserve the complete manual route and gate pack recipes', () => {
+test('all 128 pack subsets can complete the industrial route with independent seed decks', () => {
   for (let mask = 0; mask < 128; mask++) {
     const selected = mods.filter((_, i) => (mask >> i) & 1);
-    const s = C.fresh('岛', selected);
-    for (let i = 0; i < 7; i++) {
-      assert.equal(stage(s), i);
-      actuate(s, C.stages[i][1]);
-    }
-    assert.equal(stage(s), 7);
+    const s = C.fresh('岛', selected, 'world-' + mask, (0x7b01f33 * (mask + 1)) >>> 0);
+    const stats = simulate(C, s, opening);
+    assert.deepEqual(stats.changes.map(([i]) => i), Array.from({ length: 11 }, (_, i) => i+1));
+    assert.equal(stage(s), C.stages.length - 3);
+    advance(s, 900);
+    assert.ok(make(s, 'beacon'), 'beacon ' + mask);
+    advance(s, 2500);
+    assert.ok(make(s, 'city'), 'city ' + mask);
     for (const r of recipes) {
       for (const id of [
-        ...Object.keys(r.cost),
-        ...r.need,
-        ...Object.keys(r.input || {}),
-        ...Object.keys(r.output || {}),
-      ])
-        assert.ok(names[id], id);
+        ...Object.keys(r.cost), ...r.need, ...Object.keys(r.input || {}), ...Object.keys(r.output || {}),
+      ]) assert.ok(names[id], id);
       if (!selected.includes(r.pack) && r.pack !== 'base') assert.equal(C.unlocked(s, r), false);
     }
-    assert.equal(stage(roundtrip(s)), 7);
+    for (const [j, a] of areas.entries())
+      if (a[4]) assert.equal(C.siteOpen(s, j), selected.includes(a[4]) && has(s, a[2]));
+    assert.equal(stage(roundtrip(s)), C.stages.length - 1);
   }
 });
 test('base automation sustains city construction after bootstrap with no further gathering', () => {
-  const s = C.fresh('原版');
-  for (const id of [
-    'bench',
-    'axe',
-    'stonePick',
-    'kiln',
-    'shop',
-    'logger',
-    'quarry',
-    'quarry',
-    'mine',
-    'mine',
-    'mine',
-    'mill',
-    'smelt',
-    'smelt',
-    'ironPick',
-    'grid',
-    'redMine',
-    'deep',
-    'glassworks',
-    'press',
-    'brickworks',
-    'portal',
-    'starMine',
-    'fusion',
-  ])
-    actuate(s, id);
+  const s = C.fresh('基础世界', [], 'bench', 123);
+  const stats = simulate(C, s, opening);
+  assert.equal(stats.taps, 345);
+  assert.equal(stats.seconds, 1284);
+  const harvested = { ...s.gathered };
+  // Reproduce the timings in the player guide with one-second polling and
+  // no queue, taps, new machines or input stock after starting fusion.
+  const timed = roundtrip(s);
+  for (const [id, at] of [['beacon', 1764], ['city', 3364]]) {
+    while (!C.craftable(timed, byId[id]) && timed.played < at) advance(timed, 1);
+    assert.equal(timed.played, at);
+    assert.ok(make(timed, id));
+  }
+  assert.deepEqual(timed.gathered, harvested);
+  assert.equal(make(s, 'beacon'), false);
   advance(s, 240);
+  assert.equal(make(s, 'beacon'), false);
+  advance(s, 660);
   assert.ok(make(s, 'beacon'), JSON.stringify(s.bag));
-  advance(s, 900);
+  advance(s, 2500);
   assert.ok(make(s, 'city'), JSON.stringify(s.bag));
-  assert.equal(stage(s), 7);
-  assert.equal(s.played, 1140);
+  assert.equal(stage(s), C.stages.length - 1);
+  assert.equal(s.played, stats.seconds + 3400);
+  assert.deepEqual(s.gathered, harvested);
 });
 test('mutations are atomic and unavailable gathering gives nothing', () => {
   const s = C.fresh('空');
   assert.deepEqual(gather(s, 4), {});
   assert.deepEqual(gather(s, 9), {});
+  assert.deepEqual(gather(s, 0), {});
+  assert.deepEqual(gather(s, 0), {});
+  assert.equal(count(s, 'wood'), 0);
   gather(s, 0);
   const before = structuredClone(s);
-  for (const n of [-1, 0, 2, 1.2, Infinity, NaN]) assert.equal(make(s, 'plank', n), false);
+  for (const n of [-1, 0, 3, 1.2, Infinity, NaN]) assert.equal(make(s, 'plank', n), false);
   assert.deepEqual(s, before);
   assert.ok(make(s, 'plank'));
   assert.equal(s.bag.plank, 4);
@@ -97,19 +77,22 @@ test('Create stress, pause, overload and reserve', () => {
   const s = game();
   actuate(s, 'roller');
   actuate(s, 'iron', 8);
-  s.rpm = 64;
-  assert.deepEqual(C.stress(s), [512, 256]);
+  assert.equal(C.setRpm(s, 64), false);
+  actuate(s, 'roller', 4);
+  actuate(s, 'iron', 4);
+  assert.deepEqual(C.stress(s), [320, 256]);
   advance(s, 10);
   assert.equal(count(s, 'sheet'), 0);
-  s.rpm = 16;
-  advance(s, 3);
+  assert.equal(C.setRunning(s, 'roller', 1), true);
+  advance(s, 18);
   assert.equal(count(s, 'sheet'), 1);
   s.off.roller = true;
   advance(s, 12);
   assert.equal(count(s, 'sheet'), 1);
   s.off.roller = false;
+  actuate(s, 'iron', 4);
   s.reserve.iron = 4;
-  advance(s, 40);
+  advance(s, 240);
   assert.equal(s.bag.iron, 4);
   assert.match(C.line(s, byId.roller).status, /保留/);
 });
@@ -126,7 +109,7 @@ test('AE2 parallel jobs, recursive intermediates and reloading a waiting job', (
   assert.equal(s.orders[0].left, 2);
   s = roundtrip(s);
   const old = count(s, 'stick');
-  gather(s, 0);
+  for (let j = 0; j < 3 && !count(s, 'wood'); j++) gather(s, 0);
   advance(s, 3);
   assert.equal(s.bag.stick, old + 8);
   assert.equal(s.orders.length, 0);
@@ -134,21 +117,29 @@ test('AE2 parallel jobs, recursive intermediates and reloading a waiting job', (
 test('Mekanism isolated triple output, power starvation and thermal secondary outputs', () => {
   const s = game();
   for (const id of ['enrich', 'crusher', 'electric']) actuate(s, id);
+  s.off.generator = true;
+  s.off.roller = true;
+  s.bag.rf = 0;
   s.bag.ore = 1;
   s.bag.iron = 0;
   s.rich = true;
   advance(s, 30);
   assert.equal(s.bag.ore, 1);
+  s.off.roller = false;
+  s.off.generator = false;
   actuate(s, 'wind');
+  for (const k of ['roller', 'lathe', 'generator']) s.off[k] = true;
+  Object.assign(s.bag, { clump: 0, dirty: 0, powder: 0, rf: 0 });
   s.bag.ore = 1;
   s.bag.iron = 0;
-  advance(s, 50);
+  advance(s, 90);
   assert.equal(s.bag.iron, 3);
   const t = game();
   actuate(t, 'induct');
   actuate(t, 'rfKiln');
+  t.off.roller = t.off.steam = true;
   Object.assign(t.bag, { coal: 8, ore: 3, iron: 0, sand: 2, gold: 0, glass: 0 });
-  advance(t, 45);
+  advance(t, 90);
   assert.equal(t.bag.gold, 1);
   assert.equal(t.bag.glass, 4);
   assert.equal(t.bag.iron, 6);
@@ -157,13 +148,13 @@ test('Farm compost, kitchen and meal effects', () => {
   const s = game();
   actuate(s, 'heap');
   actuate(s, 'compost');
-  advance(s, 10);
+  advance(s, 20);
   assert.equal(count(s, 'soil'), 1);
   actuate(s, 'board');
   actuate(s, 'pot');
   actuate(s, 'field');
-  for (let i = 0; i < 8; i++) gather(s, 4);
-  advance(s, 90);
+  for (let j = 0; j < 100 && count(s, 'coal') < 10; j++) gather(s, 4);
+  advance(s, 320);
   assert.ok(count(s, 'soup') >= 8);
   actuate(s, 'feast');
   advance(s, 1);
@@ -171,7 +162,9 @@ test('Farm compost, kitchen and meal effects', () => {
   actuate(s, 'bread');
   assert.ok(C.eat(s, 'bread'));
   assert.equal(C.eat(s, 'bread'), false);
-  assert.equal(C.yieldOf(s, 1).grain, 4);
+  const twice = C.yieldOf(s, 1).grain;
+  advance(s, 45);
+  assert.equal(twice, C.yieldOf(s, 1).grain * 2);
 });
 test('Adventure progression, hatching, feeding and dragonsteel', () => {
   const s = game();
@@ -184,9 +177,11 @@ test('Adventure progression, hatching, feeding and dragonsteel', () => {
     actuate(s, ['tide', 'astral', 'relic'][i]);
   }
   assert.equal(C.startBoss(s), null);
-  assert.equal(C.yieldOf(s, 1).grain, 6);
+  const plain = roundtrip(s);
+  delete plain.made.relic;
+  assert.equal(C.yieldOf(s, 1).grain, 3 * C.yieldOf(plain, 1).grain);
   actuate(s, 'hatch');
-  for (let j = 0; j < 6; j++) gather(s, 9);
+  for (let j = 0; j < 100 && (count(s, 'scale') < 18 || !count(s, 'iceEgg')); j++) gather(s, 9);
   assert.equal(C.hatch(s, 'fire', 'water'), false);
   actuate(s, 'bread', 12);
   for (const type of ['fire', 'frost']) {
@@ -196,33 +191,21 @@ test('Adventure progression, hatching, feeding and dragonsteel', () => {
     assert.equal(C.feed(s, type), false);
   }
   actuate(s, 'forge');
+  s.off.roller = true;
   actuate(s, 'iron', 10);
   advance(s, 30);
   actuate(s, 'spire');
 });
 test('industrial goals can be reached by routing real production outputs', () => {
   const s = game();
-  actuate(s, 'roller');
-  actuate(s, 'iron', 5);
-  advance(s, 60);
-  for (const id of ['crush', 'fan', 'mixer', 'ironPick']) actuate(s, id);
-  s.off.mixer = true;
-  actuate(s, 'iron', 16);
-  for (let j = 0; j < 12; j++) gather(s, 5);
-  advance(s, 60);
-  s.off.mixer = false;
-  advance(s, 70);
-  actuate(s, 'wheel');
+  simulate(C, s, opening);
+  for (const id of ['crush', 'fan', 'mixer']) actuate(s, id);
+  advance(s, 180);
   actuate(s, 'deployer');
+  advance(s, 180);
   actuate(s, 'assembly');
-  actuate(s, 'gear', 5);
-  actuate(s, 'iron', 10);
-  for (let j = 0; j < 12; j++) gather(s, 5);
-  advance(s, 36);
-  s.off.deployer = true;
-  s.off.mixer = true;
-  advance(s, 40);
-  actuate(s, 'train');
+  advance(s, 200);
+  actuate(s, 'relay');
   for (const id of ['electric', 'crusher', 'factory', 'induct', 'augment', 'provider', 'drive'])
     actuate(s, id);
   for (const k of ['create', 'ae', 'thermal', 'mek']) assert.ok(s.made[C.milestones[k]]);
@@ -266,10 +249,12 @@ test('channel limits, dense network and export bus restocking', () => {
 });
 test('quadruple ore route converts one ore to four ingots', () => {
   let s = game();
-  actuate(s, 'inject');
   actuate(s, 'wind', 4);
+  actuate(s, 'inject');
   s.rich = true;
   s.quad = true;
+  s.off.roller = true;
+  Object.assign(s.bag, { clump: 0, dirty: 0, powder: 0, shard: 0 });
   s.bag.iron = 0;
   s.bag.ore = 1;
   s = roundtrip(s);
@@ -284,13 +269,13 @@ test('storage and offline simulation respect the four-hour cap', () => {
     before = count(s, 'wood');
   advance(saved, 86400);
   assert.equal(saved.played, 14400);
-  assert.equal(count(saved, 'wood'), before + 7200);
+  assert.equal(count(saved, 'wood'), before + 1200 + Math.floor(14400 / C.jobs.lumber.time));
   assert.equal(count(s, 'wood'), before);
   for (const bad of [
     { mods: ['nope'] },
     { version: 2 },
     { bag: { wood: -5 } },
-    { made: { cpu: 8 } },
+    { made: { cpu: 17 } },
     { bag: { constructor: 1 } },
     { orders: [{ id: 'city', left: 1, t: 0 }] },
   ])

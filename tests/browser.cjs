@@ -3,6 +3,34 @@ const path = require('node:path'),
   assert = require('node:assert/strict'),
   fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+async function touchOpening(browser, url) {
+  const context = await browser.newContext({
+    isMobile: true, hasTouch: true, offline: true, viewport: { width: 375, height: 667 },
+  });
+  try {
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error));
+    page.setDefaultTimeout(5000);
+    const tap = (act) => page.locator('[data-act="' + act + '"]:visible').first().tap();
+    await page.goto(url);
+    for (const act of ['worlds', 'new', 'create', 'gather:0']) await tap(act);
+    assert.equal(await page.evaluate(() => s.dig.wood), 1);
+    await tap('view:craft');
+    await tap('view:gather');
+    await tap('gather:0');
+    assert.equal(await page.evaluate(() => s.dig.wood), 2);
+    await tap('gather:0');
+    assert.equal(await page.evaluate(() => s.gathered.wood), 1);
+    for (let i = 0; i < 6; i++) await tap('gather:0');
+    for (let i = 0; i < 12; i++) await tap('gather:1');
+    for (const act of ['view:craft', 'batch:plank', 'make:bench', 'batch:bread',
+                       'tab:village', 'make:villager', 'job:lumber:-1', 'job:farmer:1']) await tap(act);
+    assert.deepEqual(await page.evaluate(() => [s.jobs.farmer, CV.idle(s), s.gathered.wood]), [1, 0, 3]);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
 (async () => {
   const browser = await chromium.launch({ channel: process.env.CHANNEL || 'chrome', headless: true });
   try {
@@ -24,7 +52,8 @@ const { pathToFileURL } = require('node:url');
         await p.screenshot({ path: 'shots/' + n + '.png' });
       }
     };
-    await p.goto(pathToFileURL(path.resolve(process.argv[2] || 'index.html')).href);
+    const urlGame = pathToFileURL(path.resolve(process.argv[2] || 'index.html')).href;
+    await p.goto(urlGame);
     await snap('home');
     await click('worlds');
     await click('new');
@@ -33,10 +62,12 @@ const { pathToFileURL } = require('node:url');
     await click('create');
     await snap('game');
     for (let j = 0; j < 2; j++) await click('gather:0');
+    assert.equal(await p.evaluate(() => CV.count(s, 'wood')), 0);
+    for (let j = 0; j < 4; j++) await click('gather:0');
     await click('batch:plank');
     await click('make:bench');
     await click('make:stick');
-    await click('gather:0');
+    for (let j = 0; j < 3; j++) await click('gather:0');
     await click('make:plank');
     await click('make:pick');
     await snap('pick');
@@ -68,7 +99,7 @@ const { pathToFileURL } = require('node:url');
       .setInputFiles({
         name: 'oak_log.png',
         mimeType: 'image/png',
-        buffer: Buffer.from(url.split(',')[1], 'base64'),
+        buffer: url.startsWith('data:') ? Buffer.from(url.split(',')[1], 'base64') : fs.readFileSync(url),
       });
     await p.waitForFunction(
       () =>
@@ -109,21 +140,29 @@ const { pathToFileURL } = require('node:url');
     await click('info:wood');
     await click('reserve:wood:4');
     await click('close');
+    const prior = await p.evaluate(() => s.gathered.wood);
     const first = await p.locator('[data-act="gather:0"]').boundingBox();
     await p.mouse.move(first.x + 12, first.y + 15);
     await p.mouse.down();
     await p.waitForTimeout(760);
     await p.mouse.up();
-    assert.ok(await p.evaluate(() => s.bag.wood >= 3));
+    assert.ok(await p.evaluate((v) => s.gathered.wood > v, prior));
     // Test every special panel with an isolated midgame fixture.
     await p.evaluate(() => {
-      for (const k of Object.keys(CV.names)) s.bag[k] = 300;
+      for (const k of Object.keys(CV.names)) s.bag[k] = 1000;
       for (const id of [
         'stonePick',
+        'villager',
         'kiln',
         'shop',
         'ironPick',
+        'wheel',
+        'roller',
+        'steam',
         'grid',
+        'generator',
+        'train',
+        'lathe',
         'portal',
         'beacon',
         'logger',
@@ -142,7 +181,51 @@ const { pathToFileURL } = require('node:url');
         if (!CV.make(s, id)) throw Error(id);
       render();
     });
+    // Search and batch construction work with the same controls used by a player.
+    await click('tab:craft');
+    await click('filter:book');
+    await p.fill('#recipeSearch', '风车');
+    assert.deepEqual(await p.locator('#content article').evaluateAll(els => els.map(el => el.dataset.id)), ['windmill']);
+    await click('batch:windmill');
+    await click('make:windmill');
+    const windmills = () => p.evaluate(() => [s.made.windmill, CV.running(s, 'windmill')]);
+    assert.deepEqual(await windmills(), [9, 9]);
+    await click('manage:windmill');
+    const line = p.locator('[data-line="windmill"]');
+    assert.ok(await line.isVisible());
+    await line.locator('button.expandMachine').click();
+    assert.ok(await p.locator('[data-id="windmill"]').isVisible());
+    assert.equal(await p.inputValue('#recipeSearch'), '');
+    await p.fill('#recipeSearch', 'EXCAVATOR');
+    assert.ok(await p.locator('[data-id="excavator"]').isVisible());
+    await p.fill('#recipeSearch', '精密转子');
+    assert.ok(await p.locator('[data-id="city"]').isVisible());
+    await click('filter:all');
     await click('tab:factory');
+    await click('lines:power');
+    await click('editUnits:windmill');
+    await p.fill('#unitCount', '10');
+    await click('confirmUnits:windmill');
+    assert.ok(await p.locator('#unitCount:invalid').isVisible());
+    await p.fill('#unitCount', '3');
+    await p.press('#unitCount', 'Enter');
+    assert.deepEqual(await windmills(), [9, 3]);
+    await click('units:windmill:-1');
+    assert.deepEqual(await windmills(), [9, 2]);
+    await click('toggle:windmill');
+    assert.deepEqual(await windmills(), [9, 0]);
+    await click('toggle:windmill');
+    await click('units:windmill:1');
+    assert.deepEqual(await windmills(), [9, 3]);
+    await click('allUnits:windmill');
+    assert.deepEqual(await windmills(), [9, 9]);
+    await click('editUnits:windmill');
+    await click('chooseUnits:1');
+    await click('confirmUnits:windmill');
+    assert.deepEqual(await windmills(), [9, 1]);
+    await click('lines:rail');
+    await snap('rail');
+    await click('lines:all');
     await click('toggle:logger');
     await click('forecast');
     await snap('forecast');
@@ -151,8 +234,9 @@ const { pathToFileURL } = require('node:url');
     await snap('factory');
     await click('tab:mods');
     await click('mod:create');
-    await click('make:wheel');
-    await click('make:roller');
+    await click('site:10');
+    await click('gather:10');
+    assert.ok(await p.evaluate(() => s.dig.zinc > 0));
     await click('rpm:64');
     assert.match(await p.locator('.control').innerText(), /过载/);
     await click('rpm:8');
@@ -207,13 +291,14 @@ const { pathToFileURL } = require('node:url');
     await click('make:city');
     await snap('win');
     await click('close');
-    assert.equal(await p.evaluate(() => CV.stage(s)), 7);
+    assert.equal(await p.evaluate(() => CV.stage(s)), 13);
     await click('pause');
     await click('quit');
     await p.reload();
     await click('worlds');
     await click('enter');
-    assert.equal(await p.evaluate(() => CV.stage(s)), 7);
+    assert.equal(await p.evaluate(() => CV.stage(s)), 13);
+    assert.deepEqual(await windmills(), [9, 1]);
     await click('pause');
     await click('quit');
     await click('new');
@@ -246,7 +331,8 @@ const { pathToFileURL } = require('node:url');
       assert.deepEqual(overflow, [], width + ' overflow ' + overflow);
     }
     assert.deepEqual(errors, []);
-    console.log('Browser smoke passed');
+    await touchOpening(browser, urlGame);
+    console.log('Browser smoke, fleet controls and touch opening passed');
   } finally {
     await browser.close();
   }

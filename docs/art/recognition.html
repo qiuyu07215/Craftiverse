@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>云上工坊 · 16 像素辨识复核</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; background: #111d2b; color: #fff5d8; color-scheme: dark;
+      font: 16px/1.55 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+    }
+    main { margin: 0 auto; width: min(100%, 610px); padding: clamp(18px,6vh,76px) 16px }
+    header, .line { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+    header { color: #98e5d3; font-weight: bold; font-size: 13px; letter-spacing: 1px }
+    h1 { color: #ffd477; font-size: clamp(22px,5vw,28px); margin: 18px 0 4px }
+    p { font-size: 14px; margin: 0 0 18px; color: #bbcfdf }
+    .track { display: flex; gap: 4px; margin-top: 12px }
+    .track i { height: 5px; flex: 1; background: #304357 }
+    .track i.done { background: #78cdb8 }
+    .track i.current { background: #ffd477 }
+    .panel { background: #203044; border: 2px solid #34495e; padding: 18px; box-shadow: 0 5px #091320 }
+    figure { display: grid; place-items: center; margin: 0 0 18px }
+    figure div {
+      background: #152231; display: grid; place-items: center; width: 64px; height: 64px;
+      box-shadow: inset 0 0 0 2px #0f1a27, 0 2px #3c5268;
+    }
+    img { image-rendering: pixelated; width: 16px; height: 16px }
+    fieldset { padding: 0; margin: 0; border: 0 }
+    legend { text-align: center; font-weight: 600; margin-bottom: 12px }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+    label, button {
+      display: flex; justify-content: center; align-items: center; gap: 8px; font: inherit;
+      background: #2c4056; color: inherit; cursor: pointer; border: 2px solid #142030;
+      border-radius: 4px; min-height: 42px; padding: 6px;
+    }
+    label:last-child:nth-child(odd) { grid-column: 1 / -1 }
+    label:hover, button:hover:not(:disabled) { border-color: #80b9d0 }
+    label:has(:checked) { color: #fcffec; border-color: #98e5d3; background: #30595b }
+    input { accent-color: #98e5d3; margin: 0 }
+    button { flex: 1; font-weight: 600 }
+    .go { background: #447c44; border-color: #295338; color: white }
+    button:disabled { background: #263746; color: #9cafc0; cursor: default; border-color: #172433 }
+    form button { margin-top: 18px; width: 100% }
+    footer { margin-top: 18px; color: #9bb5cd; font-size: 13px }
+    article { padding: 9px 0; border-bottom: 1px solid #3b5066 }
+    article:last-child { border: none }
+    article img { width: 32px; height: 32px }
+    article b { flex: 1 }
+    article small { display: block; font-weight: normal; color: #bbcfdf }
+    article span { color: #98e5d3; font-size: 14px }
+    article .review { color: #ffb67f }
+    .actions { margin-top: 20px }
+    @media(max-width: 390px) {
+      .panel { padding: 12px }
+      .line { gap: 7px }
+      label, button { font-size: 14px }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header><span>CRAFTIVERSE　/　图标复核</span><span id="count"></span></header>
+  <div class="track" aria-hidden="true"></div>
+  <section id="stage" aria-live="polite"></section>
+  <footer>仅使用内置原创图标。结果留在当前页面，关闭后清除。</footer>
+</main>
+<script src="../../industry.js"></script>
+<script src="../../exploration.js"></script>
+<script src="../../engine.js"></script>
+<script src="../../icon-registry.js"></script>
+<script src="../../icon-pngs.js"></script>
+<script src="../../icons.js"></script>
+<script>
+  'use strict';
+  const families = [
+    ['salt', 'clump', 'shard', 'dirty', 'powder'],
+    ['hydrogen', 'oxygen', 'chlorine', 'hcl'],
+    ['zinc', 'certus', 'osmium', 'tin'],
+  ];
+  const stage = document.getElementById('stage');
+  const imageFor = (id) => IconPNGs[Art.sprite(id, 16)];
+  const shuffle = (list) => {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; --i) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+  let order, answers;
+  function start() {
+    order = shuffle(families.flat());
+    answers = [];
+    renderQuestion();
+  }
+  function renderQuestion() {
+    const index = answers.length;
+    document.getElementById('count').textContent = Math.min(order.length, index + 1) + ' / ' + order.length;
+    document.querySelector('.track').innerHTML = order.map((_, i) =>
+      '<i class="' + (i < index ? 'done' : i === index ? 'current' : '') + '"></i>').join('');
+    if (index === order.length) return summary();
+    const id = order[index];
+    const choices = shuffle(families.find((group) => group.includes(id)));
+    stage.innerHTML = '<h1>16 像素辨识复核</h1>' +
+      '<p>请按 100% 缩放查看。凭第一印象作答，拿不准可以选「不确定」。完成后再核对名称。</p>' +
+      '<form class="panel"><figure><div><img alt="待辨认图标" src="' + imageFor(id) + '"></div></figure>' +
+      '<fieldset><legend>你看到了哪种物品？</legend><div class="choices">' +
+      [...choices, 'unknown'].map((key) => '<label><input type="radio" name="choice" value="' + key + '">' +
+        (Art.labels[key] || '不确定') + '</label>').join('') +
+      '</div></fieldset><button class="go" disabled>' + (index + 1 === order.length ? '查看结果' : '下一项') +
+      '</button></form>';
+    const form = stage.querySelector('form');
+    form.onchange = () => { form.querySelector('button').disabled = false; };
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const chosen = new FormData(form).get('choice');
+      if (!chosen) return;
+      answers.push({ id, chosen: chosen === 'unknown' ? null : chosen });
+      renderQuestion();
+    };
+  }
+  function summary() {
+    const correct = answers.filter((v) => v.chosen === v.id).length;
+    const unclear = answers.filter((v) => !v.chosen).length;
+    stage.innerHTML = '<h1>本轮辨识记录</h1><p>认对 ' + correct + ' 项，误认 ' +
+      (answers.length - correct - unclear) + ' 项，不确定 ' + unclear +
+      ' 项。下表左侧为实际物品，结果仅供返修参考。</p><div class="panel">' +
+      answers.map(({ id, chosen }) => '<article class="line"><img src="' + imageFor(id) + '" alt=""><b>' +
+        Art.labels[id] + '<small>' + id + '</small></b>' + (id === chosen ? '<span>认对</span>' :
+        '<span class="review">' + (chosen ? '误认成' + Art.labels[chosen] : '不确定') + '</span>') +
+        '</article>').join('') +
+      '</div><div class="line actions"><button id="again">重新打乱</button>' +
+      '<button id="export" class="go">保存记录</button></div>';
+    document.getElementById('again').onclick = start;
+    document.getElementById('export').onclick = () => {
+      const link = document.createElement('a');
+      link.download = 'Craftiverse-16px-review.json';
+      const report = { size: 16, answers, correct, unclear };
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    };
+    window.scrollTo(0, 0);
+  }
+  start();
+</script>
+</body>
+</html>

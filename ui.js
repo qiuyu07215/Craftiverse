@@ -13,6 +13,9 @@ let page = 'home',
   draft = '',
   chosen = [],
   tab = 'craft',
+  lineFilter = 'all',
+  tripFilter = 'map',
+  craftSearch = '',
   filter = 'all',
   pack = '',
   view = 'craft',
@@ -40,7 +43,7 @@ const duration = (t) =>
   t < 60
     ? Math.floor(t) + ' 秒'
     : (t >= 3600 ? Math.floor(t / 3600) + ' 小时 ' : '') + (Math.floor(t / 60) % 60) + ' 分钟';
-const amount = (n) => (n >= 100000 ? (n / 10000).toFixed(1) + '万' : n);
+const amount = (n) => n >= 1e8 ? +(n / 1e8).toFixed(2) + '亿' : n >= 1e5 ? +(n / 1e4).toFixed(1) + '万' : n;
 const btn = (act, txt, cls = '', disabled = false, extra = '') =>
   `<button type="button" class="${cls}" data-act="${act}" ${disabled ? 'disabled' : ''} ${extra}>${txt}</button>`;
 const title = (t, small = '') => `<div class="heading"><h2>${t}</h2><span>${small}</span></div>`;
@@ -137,7 +140,7 @@ function home() {
  ${btn('worlds', '<i class="play"></i>开始游戏', 'green primary')}
  ${btn('catalog', icon('bench') + '拓展包图鉴', 'slate primary')}
  <div class="split">${btn('art', icon('grass') + '资源包', 'slate')}${btn('options', '⚙　设置', 'slate')}</div></div></div>
- <footer><span>Craftiverse　v0.1.0</span>${btn('about', '关于与声明　↗', 'link')}</footer>`;
+ <footer><span>Craftiverse　v0.2.0</span>${btn('about', '关于与声明　↗', 'link')}</footer>`;
   logo($('logo'));
 }
 function shell(t, sub, body, foot, cls = '') {
@@ -152,7 +155,7 @@ function directory() {
     .map((a) =>
       btn(
         'select:' + a.id,
-        `${icon(['wood', 'pick', 'kiln', 'shop', 'grid', 'portal', 'beacon', 'city'][stage(a)], 'xl')}<span class="grow"><b>${esc(a.name)}</b><small>${stages[stage(a)][0]} · ${a.mods.length ? a.mods.length + ' 个拓展' : '基础世界'} · 已游玩 ${duration(a.played)}</small>${a.mods.length ? '<small class="packnames">' + a.mods.map((m) => packs[m][0]).join(' · ') + '</small>' : ''}<small>上次保存　${new Date(a.saved).toLocaleString('zh-CN')}</small></span>${a.id === selected ? '◆' : ''}`,
+        `${icon(stages[stage(a)][3], 'xl')}<span class="grow"><b>${esc(a.name)}</b><small>${stages[stage(a)][0]} · ${a.mods.length ? a.mods.length + ' 个拓展' : '基础世界'} · 已游玩 ${duration(a.played)}</small>${a.mods.length ? '<small class="packnames">' + a.mods.map((m) => packs[m][0]).join(' · ') + '</small>' : ''}<small>上次保存　${new Date(a.saved).toLocaleString('zh-CN')}</small></span>${a.id === selected ? '◆' : ''}`,
         'world row ' + (a.id === selected ? 'selected' : ''),
       ),
     )
@@ -196,7 +199,7 @@ function create() {
      .map((k) => packRow(k, 'add'))
      .join('') || '<p>已全部启用</p>'
  }</div></div>
- <div>${title('已选拓展', chosen.length)}<div class="scroll" id="chosen">${chosen.map((k) => packRow(k, 'remove')).join('')}<div class="packrow row fixed">${icon('wood', 'lg')}<span><b>基础世界　🔒</b><small>始终启用 · 可独立完成全部主线</small></span></div></div></div></div>`,
+ <div>${title('已选拓展', chosen.length)}<div class="scroll" id="chosen">${chosen.map((k) => packRow(k, 'remove')).join('')}<div class="packrow row fixed">${icon('wood', 'lg')}<span><b>基础世界　🔒</b><small>包含村庄、水力、风力、蒸汽、列车、电网与远征</small></span></div></div></div></div>`,
     btn('worlds', '取消') + btn('create', '创建并进入', 'green'),
     'big',
   );
@@ -205,9 +208,12 @@ function enter(w) {
   s = w;
   selected = w.id;
   page = 'game';
-  tab = 'craft';
+  tab = w.battle ? 'explore' : 'craft';
+  lineFilter = 'all';
+  tripFilter = 'map';
   filter = 'all';
-  view = 'craft';
+  craftSearch = '';
+  view = !has(w, 'bench') && !w.battle ? 'gather' : 'craft';
   pack = w.mods[0] || '';
   search = '';
   target = '';
@@ -215,31 +221,34 @@ function enter(w) {
   acc = 0;
   const gap = Math.floor((last - w.saved) / 1000);
   if (settings.offline && gap >= 1) {
-    const before = { ...s.bag };
+    const before = { ...s.bag }, travelling = s.trip?.left > 0, deliveries = s.deliveries;
     CV.advance(s, gap);
-    const gains = Object.keys(s.bag)
-      .filter((k) => s.bag[k] > (before[k] || 0))
-      .map((k) => names[k] + ' +' + (s.bag[k] - (before[k] || 0)));
-    if (gap > 30 && gains.length)
-      modal(
-        box(
-          '欢迎回来',
-          '<p>离线运行 ' +
-            duration(Math.min(gap, 14400)) +
-            '，以下是扣除消耗后的净增量。</p><p>' +
-            gains.join('　') +
-            '</p>',
-        ),
-      );
+    const gains = [], spent = [];
+    for (const [k, n] of Object.entries(s.bag)) {
+      const net = n - (before[k] || 0);
+      if (net > 0) gains.push(names[k] + ' +' + net);
+      if (net < 0) spent.push(names[k] + ' ' + net);
+    }
+    const arrived = travelling && s.trip?.left === 0;
+    const delivered = s.deliveries - deliveries;
+    if (gap > 30 && (gains.length || spent.length || arrived || delivered)) {
+      const [load, cap] = CV.stress(s);
+      modal(box('欢迎回来',
+        '<p>离线运行 ' + duration(Math.min(gap, 14400)) + (delivered ? '，货运到站 ' + delivered + ' 列' : '') + '。</p>' +
+        (arrived ? '<p class="enough">队伍已抵达' + CV.regions[s.trip.key].name + '，前往「探索」决定下一步。</p>' : '') +
+        (load > cap ? '<p class="warn">当前过载，动力还差 ' + (load - cap) + ' SU。请检查燃料和转速。</p>' : '') +
+        (gains.length ? '<b>净增加</b><p>' + gains.join('　') + '</p>' : '') +
+        (spent.length ? '<b>净消耗</b><p>' + spent.join('　') + '</p>' : '')));
+    }
   }
   save();
   app.className = 'game';
   app.innerHTML = `
- <header class="panel"><div class="brandSmall">${icon('wood')}<b>Craftiverse</b></div><div id="worldLabel">${esc(w.name)}</div><span class="grow"></span><span id="saved"></span>${btn('guide', '发展路线', 'flat')}${btn('pause', '☰　菜单', 'flat')}</header>
+ <header class="panel"><div class="brandSmall">${icon('wood')}<b>Craftiverse</b></div><div id="worldLabel">${esc(w.name)}</div><span class="grow"></span><div id="powerBrief"></div><span id="saved"></span>${btn('guide', '发展路线', 'flat')}${btn('pause', '☰　菜单', 'flat')}</header>
  <nav id="mobile"></nav>
  <div id="columns">
  <section class="panel" id="left"><div id="gatherHead"></div><div class="scroll" id="areas"></div><div id="food"></div></section>
- <section class="panel" id="center"><nav id="tabs"></nav><div id="filters"></div><div id="content" class="scroll"></div></section>
+ <section class="panel" id="center"><nav id="tabs"></nav><div id="filters"></div><input hidden id="recipeSearch" aria-label="查找配方" placeholder="按名称、材料或 ID 查找…"><div id="content" class="scroll"></div></section>
  <aside><section class="panel" id="goal"></section><section class="panel" id="bag">${title('仓库', '点击查看来源')}<input id="search" placeholder="搜索物品…" aria-label="搜索物品"><div id="items" class="scroll"></div></section></aside>
  </div>`;
   render();
@@ -279,37 +288,47 @@ function costs(o) {
     .map(([k, n]) =>
       btn(
         'info:' + k,
-        icon(k) + names[k] + ' ' + amount(count(s, k)) + '/' + n,
+        icon(k, 'mini') + names[k] + ' ' + amount(count(s, k)) + '/' + n,
         'chip ' + (count(s, k) >= n ? 'enough' : 'short'),
       ),
     )
     .join('');
 }
+function batchSize(r) {
+  return Math.max(0, Math.min(r.type === 'machine' ? 8 : 64, CV.craftable(s, r)));
+}
+function machineDesc(r) {
+  const { input, output, period } = CV.line(s, r);
+  const cost = Object.keys(input).length ? list(input) + ' → ' : '';
+  if (CV.sources[r.id])
+    return cost + CV.sources[r.id] + ' SU / 台' + (cost ? '，每 ' + period + ' 秒续一次' : '，可叠加');
+  const load = CV.loads[r.id] ? ' · 负载 ' + CV.loads[r.id] * s.rpm + ' SU' : '';
+  return cost + list(output) + ' / ' + +period.toFixed(2) + ' 秒（单台）' + load + (r.desc ? ' · ' + r.desc : '');
+}
 function recipe(r) {
-  const { id, cost, n, type, max, desc } = r,
+  const { id, cost, n, type, max } = r,
     open = unlocked(s, r),
     num = s.made[id] || 0,
     done = num >= max,
-    can = ['cpu', 'provider', 'bus'].includes(id) && CV.channels(s) >= CV.capacity(s) ? 0 : afford(s, cost),
-    batch = Math.min(64, can);
-  let info = desc;
+    can = CV.craftable(s, r),
+    batch = batchSize(r);
+  let info = type === 'machine' ? machineDesc(r) : r.desc;
   if (open && !done && ['cpu', 'provider', 'bus'].includes(id) && CV.channels(s) >= CV.capacity(s))
     info = '频道已满，请先建造致密线缆';
-  if (type === 'machine' && id !== 'wheel') {
-    const { input, output, period } = CV.line(s, r);
-    info =
-      (Object.keys(input).length ? list(input) + ' → ' : '') +
-      list(output) +
-      ' / ' +
-      Number(period.toFixed(2)) +
-      ' 秒（单台） ' +
-      desc;
-  }
+  if (open && !done && id === 'villager' && num >= CV.beds(s))
+    info = '住处已满，请先建造村舍';
   const lack = r.need.filter((k) => !has(s, k)).map((k) => btn('locate:' + k, names[k] + ' ›', 'link'));
-  if (id === 'spire' && !open) lack.push('双龙成年');
-  return `<article data-id="${id}" class="recipe ${done ? 'done' : !open ? 'locked' : can ? 'ready' : ''}"><div class="row">${icon(id, 'lg')}<div class="grow"><b>${names[id]}${n > 1 ? ' ×' + n : ''}</b> ${num ? '<em>已建 ' + num + '</em>' : ''}
- ${info ? '<small>' + info + '</small>' : ''}</div>
- ${done ? '<em>✓ 完成</em>' : open ? btn('make:' + id, type === 'item' ? '合成' : type === 'machine' ? '建造' : '制作', can ? 'green' : '', !can) + (type === 'item' ? btn('batch:' + id, '×' + Math.max(1, batch), 'batch', batch < 2) : '') : '<em>未解锁</em>'}</div>
+  if (id === 'spire' && !open && Object.values(s.dragons).some((v) => v !== 4)) lack.push('双龙成年');
+  const action = id === 'villager' ? '招募' : type === 'item' ? '合成' : type === 'machine' ? '建造' : '制作';
+  const quantity = !num || max === 1 ? '' : type === 'machine'
+    ? btn('manage:' + id, '已建 ' + num + ' / ' + max + ' ›', 'link fleetLink', false, 'title="查看生产线"')
+    : '<em>' + (id === 'villager' ? '已招募 ' : '已建 ') + num + ' / ' + (id === 'villager' ? CV.beds(s) : max) + '</em>';
+  const buttons = done ? '<em>✓ 完成</em>' : !open ? '<em>未解锁</em>' :
+    btn('make:' + id, action, can ? 'green' : '', !can) +
+    (type === 'item' || (type === 'machine' && batch > 1)
+      ? btn('batch:' + id, '×' + Math.max(1, batch), 'batch', batch < 2, 'aria-label="批量' + action + names[id] + ' ' + batch + ' 次"') : '');
+  return `<article data-id="${id}" class="recipe ${done ? 'done' : !open ? 'locked' : can ? 'ready' : ''}"><div class="row">${icon(id, 'lg')}<div class="grow"><b>${names[id]}${n > 1 ? ' ×' + n : ''}</b> ${quantity}
+ ${info ? '<small>' + info + '</small>' : ''}</div>${buttons}</div>
  ${done ? '' : '<div class="costs">' + costs(cost) + '</div>'}${!open ? '<small class="warn">需要 ' + lack.join(' ') + '</small>' : ''}</article>`;
 }
 function checklist() {
@@ -317,6 +336,8 @@ function checklist() {
     ['wood', '采集 2 个原木', count(s, 'wood') * 4 + count(s, 'plank') >= 6],
     ['plank', '合成 2 次木板', count(s, 'plank') >= 6],
     ['bench', '建造工作台', has(s, 'bench')],
+    ['bread', '采小麦，烤 2 个面包', count(s, 'bread') >= 2 || has(s, 'villager')],
+    ['villager', '招募村民，派往伐木或农耕', has(s, 'villager')],
     ['stick', '用木板制作木棍', count(s, 'stick') >= 2 || has(s, 'pick')],
     ['pick', '制作木镐，开放石场', has(s, 'pick')],
     ['kiln', '用 8 个圆石砌成熔炉', has(s, 'kiln')],
@@ -343,18 +364,22 @@ function checklist() {
   );
 }
 function baseRecipes() {
-  const filt = recipes.filter(
-    (r) =>
-      r.pack === 'base' &&
-      (filter === 'book' ||
-        (unlocked(s, r) &&
-          (s.made[r.id] || 0) < r.max &&
-          (filter === 'all' || (filter === 'able' ? afford(s, r.cost) > 0 : r.type === filter)))),
-  );
+  const query = craftSearch.trim().toLowerCase();
+  const filt = recipes.filter((r) => {
+    if (r.pack !== 'base') return false;
+    if (filter === 'book')
+      return [r.id, names[r.id], ...Object.keys(r.cost).map((k) => names[k])]
+        .some((label) => label.toLowerCase().includes(query));
+    if (!unlocked(s, r) || (s.made[r.id] || 0) >= r.max) return false;
+    return filter === 'all' || (filter === 'able' ? CV.craftable(s, r) > 0 : r.type === filter);
+  });
   const goal = stages[stage(s)][1];
-  if (filter === 'all') filt.sort((a, b) => Number(b.id === goal) - Number(a.id === goal));
+  if (filter === 'all') {
+    const priority = (r) => r.id === goal ? 0 : !has(s, r.id) && byId[goal]?.need.includes(r.id) ? 1 : 2;
+    filt.sort((a, b) => priority(a) - priority(b));
+  }
   return (
-    filt.map(recipe).join('') + (filter === 'all' && stage(s) < 2 ? checklist() : '') ||
+    filt.map(recipe).join('') + (filter === 'all' && stage(s) < 3 ? checklist() : '') ||
     '<p class="hint">当前没有符合条件的配方。切换到「图鉴」查看前置条件。</p>'
   );
 }
@@ -380,34 +405,139 @@ function forecast() {
   modal(
     box(
       '未来 60 秒',
-      '<p>按当前设备、库存、订单和食物效果推演，不包含手动操作。右侧为预计结余。</p>' +
+      '<p>按当前村民分工、燃料、设备、货运、订单和食物效果推演。右侧为预计结余，未计手动操作。</p>' +
         (body || '<p>预计库存不变。检查生产线是否暂停、缺料或过载。</p>') +
         '<small>仓库中点选材料可设置保留量。</small>',
       btn('forecast', '重新计算') + btn('close', '完成', 'green'),
     ),
   );
 }
+function village() {
+  const n = s.made.villager || 0, free = CV.idle(s);
+  const jobs = Object.entries(CV.jobs).map(([id, job]) => {
+    const have = s.jobs[id] || 0, open = has(s, job.need);
+    const secs = job.time / (has(s, 'observatory') ? 2 : 1);
+    return '<article class="recipe staff"><div class="row">' + icon(job.icon) +
+      '<div class="grow"><b>' + job.name + '</b><small>' +
+      (open ? '每人每 ' + secs + ' 秒产出 ' + list(job.output) : '需要' + names[job.need]) + '</small></div>' +
+      (open ? btn('job:' + id + ':-1', '−', '', !have, 'aria-label="撤回一名' + job.name + '"') +
+        '<b>' + have + '</b>' + btn('job:' + id + ':1', '＋', '', !free, 'aria-label="增派一名' + job.name + '"')
+        : btn('locate:' + job.need, '查看工具', 'flat')) +
+      '</div>' + (open ? bar((s.labor[id] || 0) / job.time) : '') + '</article>';
+  }).join('');
+  return '<div class="control settlement"><img class="scene" alt="村庄与麦田" src="' + Landscape.panorama('village') + '">' +
+    title('村庄分工', '住处 ' + n + ' / ' + CV.beds(s) + '　待命 ' + free) +
+    '<small>面包只在招募时消耗。先点「−」撤回工人，再点「＋」调派。换岗保留各工种进度。</small></div>' +
+    (n ? jobs : '') + recipe(byId.villager) + recipe(byId.hut) + recipe(byId.field) + (!n ? jobs : '');
+}
+function shaftPanel() {
+  const [load, cap] = CV.stress(s), max = CV.maxRpm(s);
+  const shortage = load > cap;
+  const message = shortage ? '过载 · 差 ' + (load - cap) + ' SU' : cap ? '可用 ' + (cap - load) + ' SU' : '尚未供能';
+  return '<div class="heading"><b>传动轴　' + load + ' / ' + cap + ' SU</b><em class="' +
+    (shortage ? 'warn' : '') + '">' + message + '</em></div>' + bar(load / (cap || 1), shortage ? 'red' : '') +
+    '<div class="actions rpm">' + [8, 16, 32, 64].map((n) =>
+      btn('rpm:' + n, n + ' RPM', s.rpm === n ? 'on' : '', n > max)).join('') + '</div>' +
+    '<small>' + (shortage ? '机械负载已停机。降速、停用部分机器或增加动力源。' :
+      '转速与负载同步翻倍。' + (max === 8 ? '建风车解锁 16 RPM。' : max === 16 ? '建蒸汽机解锁 32 RPM。' :
+        max === 32 ? '建电动机或车床解锁 64 RPM。' : '停用部分机器可减少负载。')) + '</small>';
+}
+function powerPanel() {
+  const { supply, demand } = CV.ratedPower(s);
+  return '<div class="control energy">' + shaftPanel() +
+    '<div class="resources">' + ['coal', 'rf'].map((k) => btn('info:' + k, icon(k, 'mini') + names[k] + ' ' +
+      amount(count(s, k)) + (s.reserve[k] ? '　留 ' + s.reserve[k] : ''), 'flat')).join('') + '</div>' +
+    (has(s, 'grid') ? '<small>开机设备额定功率　发电 ' + +supply.toFixed(2) + ' RF/s　用电 ' +
+      +demand.toFixed(2) + ' RF/s' + (demand > supply ? '　<span class="warn">满载时需补电</span>' : '') +
+      '</small>' : '') +
+    (has(s, 'wheel') ? '' : btn('locate:wheel', icon('wheel') + '从水轮开始 ›', 'flat')) + '</div>';
+}
+function unitDialog(k) {
+  const n = CV.running(s, k), total = s.made[k];
+  modal(box('调节开机数量',
+    '<div class="row">' + icon(k, 'xl') + '<b>' + names[k] + '　共 ' + total + ' 台</b></div>' +
+    '<p>' + machineDesc(byId[k]) + '</p><label>开机台数<input id="unitCount" type="number" inputmode="numeric" ' +
+    'min="0" max="' + total + '" step="1" required value="' + n + '"></label>' +
+    '<div class="actions presets">' + [...new Set([0, 1, Math.floor(total / 2), total])].map((v) =>
+      btn('chooseUnits:' + v, v === total ? '全开' : v === 0 ? '停机' : v + ' 台')).join('') +
+    '</div><small>' + (k === 'train' ? '停机保留在途货物，新编组在下一次发车时生效。' :
+      '停机保留进度和已付燃料，未开机的设备不占用应力。') + '</small>',
+    btn('close', '取消') + btn('confirmUnits:' + k, '应用', 'green')));
+  $('unitCount').select();
+}
+function unitButtons(k) {
+  const n = CV.running(s, k), max = s.made[k];
+  return '<div class="units">' +
+    (max > 1 ? btn('units:' + k + ':-1', '−', '', !n, 'aria-label="减少开机台数"') +
+      btn('editUnits:' + k, n + '/' + max, 'unitNumber', false, 'title="输入开机台数"') +
+      btn('units:' + k + ':1', '＋', '', n >= max, 'aria-label="增加开机台数"') : '') +
+    btn('toggle:' + k, s.off[k] ? '启动' : '暂停', s.off[k] ? 'green' : '') +
+    (max > 1 && n < max ? btn('allUnits:' + k, '全开', 'flat') : '') + '</div>';
+}
+function expandMachine(k) {
+  return btn('locate:' + k, icon(k), 'flat expandMachine', false,
+    'title="查看配方与扩建" aria-label="扩建' + names[k] + '"');
+}
+function lineRow(k) {
+  const r = byId[k], n = CV.running(s, k);
+  const { input, output, period, status, capacity, nextCharge } = CV.line(s, r);
+  const source = CV.sources[k];
+  const fuel = s.fuel[k] ? ' · 每台每 ' + period + ' 秒消耗 ' + list(input) +
+    (nextCharge ? ' · ' + Math.ceil(nextCharge) + ' 秒后再次消耗' : '') : '';
+  const interval = period / (n || 1);
+  const pace = interval < 1 ? ' · 每秒 ' + +(1 / interval).toFixed(2) + ' 批' : ' / ' + +interval.toFixed(2) + ' 秒';
+  const info = source ? '供给 ' + capacity + ' SU' + fuel :
+    (Object.keys(input).length ? list(input) + ' → ' : '') + list(output) +
+    (n ? pace : ' · 单台 ' + +period.toFixed(2) + ' 秒') +
+    (CV.loads[k] ? ' · ' + n * CV.loads[k] * s.rpm + ' SU' : '');
+  return '<article class="recipe lineRow" data-line="' + k + '"><div class="row">' + expandMachine(k) +
+    '<div class="grow"><b>' + names[k] + ' ×' + s.made[k] + '</b> <em class="' + (status ? 'warn' : '') + '">' +
+    (status || '运行中') + '</em><small>' + info + '</small></div>' + unitButtons(k) + '</div>' +
+    (source ? (fuel ? bar(nextCharge / period, 'gold') : '') : bar(s.work[k] || 0)) + '</article>';
+}
+function railway() {
+  if (!has(s, 'train')) return recipe(byId.train) + '<p class="hint">建造后可直达铜港。远征归来可开通更多货运线路。</p>';
+  const trip = s.convoy, line = CV.railInfo(s), next = CV.freight[s.route];
+  return '<div class="control rail">' +
+    '<img class="scene" alt="高架铁路与货运列车" src="' + Landscape.panorama('rail') + '">' +
+    '<div class="row" data-line="train">' + expandMachine('train') + '<div class="grow"><b>物流列车 ×' + s.made.train + '</b> <em>' + line.status +
+    '</em><small>累计到站 ' + s.deliveries + ' 列</small></div>' + unitButtons('train') + '</div>' +
+    (trip ? '<b>' + CV.freight[trip.key].name + ' → 工坊</b>　' + trip.units + ' 列 · 剩余 ' + Math.ceil(trip.left) +
+      ' 秒' + bar(1 - trip.left / trip.time, 'gold') + '<small>在途货物 · ' + list(line.onboard) + '</small>' : '') +
+    '<small>下一班 · ' + next.name + '　单列 ' + list(line.input) + ' → ' + list(line.output) + ' / ' +
+    line.period + ' 秒</small><small>按可用库存发车，出发时扣料。暂停保留在途货物，调线和编组从下一班生效。</small></div>' +
+    Object.entries(CV.freight).map(([key, route]) => {
+      const open = CV.routeOpen(s, key), active = key === s.route;
+      const { input, output, period } = CV.railInfo(s, key);
+      return '<div class="recipe row"><div class="grow"><b>' + route.name + '</b> <em>' + period + ' 秒</em><small>' +
+        (open ? list(input) + ' → ' + list(output) : '探索' + CV.regions[key].name + '后开通') + '</small></div>' +
+        (open ? btn('route:' + key, active ? '已选' : '调线', active ? 'on' : '', active)
+          : btn('tripTab:map', '探索 ›', 'flat')) + '</div>';
+    }).join('');
+}
 function factory() {
-  const rows = Object.keys(s.made)
-    .filter((k) => byId[k].type === 'machine')
-    .map((k) => {
-      const r = byId[k],
-        { input, output, period, status } = CV.line(s, r);
-      return `<article class="recipe"><div class="row">${icon(k, 'lg')}<div class="grow"><b>${names[k]} ×${s.made[k]}</b> <em class="${status ? 'warn' : ''}">${status || '运行中'}</em><small>${k === 'wheel' ? '额定容量 ' + 256 * s.made[k] + ' SU' : (Object.keys(input).length ? list(input) + ' → ' : '') + list(output) + ' / ' + (period / s.made[k]).toFixed(2) + ' 秒'}</small></div>${btn('toggle:' + k, s.off[k] ? '启动' : '暂停', s.off[k] ? 'green' : '')}</div>${k === 'wheel' ? '' : bar(s.work[k] || 0)}</article>`;
-    });
-  return (
-    btn('forecast', '查看 60 秒生产预测　›', 'flat forecast') +
-    '<p class="hint">全岛速度 ×' +
-    CV.speed(s).toFixed(1) +
-    ' · 同类设备合并生产。按首次建造顺序取料，暂停可留出原料。</p>' +
-    (rows.join('') || '<p class="hint">建好工作台后可开辟麦田。建好铁匠工坊后可自动伐木、采石、挖矿。</p>')
-  );
+  const rows = Object.keys(s.made).filter((k) => s.made[k] && byId[k].type === 'machine' && k !== 'train' &&
+    (lineFilter === 'all' || (lineFilter === 'power') === !!(CV.sources[k] || byId[k].output.rf)));
+  const forecastButton = btn('forecast', '查看 60 秒生产预测　›', 'flat forecast');
+  if (lineFilter === 'rail') return forecastButton + railway();
+  return forecastButton + (lineFilter === 'process' ? '' : powerPanel()) +
+    '<p class="hint">加工速度 ×' + CV.speed(s).toFixed(1) + ' · 动力源先续燃料，其余按建造顺序取料。点设备图标扩建，点台数调整开机数量。</p>' +
+    (lineFilter === 'all' && has(s, 'train') ? btn('lines:rail', icon('train') + CV.freight[s.route].name +
+      ' · ' + CV.railInfo(s).status + '　调度 ›', 'freightLink') : '') +
+    (rows.map(lineRow).join('') || '<p class="hint">暂无这类设备。在合成页查看设备配方。</p>');
+}
+function packSite() {
+  const j = areas.findIndex((a) => a[4] === pack);
+  if (j < 0) return '';
+  const [label, id, need] = areas[j], open = CV.siteOpen(s, j);
+  return btn(open ? 'site:' + j : 'locate:' + need, icon(id) + label + ' · ' + names[id] +
+    (open ? '　前往采集 ›' : '　需' + names[need] + ' ›'), 'flat packSite');
 }
 function packControl() {
-  const [load, cap] = CV.stress(s);
   switch (pack) {
     case 'create':
-      return `应力 ${load} / ${cap} SU　${load > cap ? '<b class="warn">过载停机</b>' : '传动正常'}${bar(load / (cap || 1))}<div class="actions">${[8, 16, 32, 64].map((n) => btn('rpm:' + n, n + ' RPM', s.rpm === n ? 'on' : '')).join('')}</div><small>转速每翻倍，速度与负载同步翻倍。过载时请降速或增建水轮。机械手将齿轮安装在铁板上，再用顺序装配线制成精密构件。</small>`;
+      return shaftPanel() + '<small>水轮、风车、蒸汽机与辊压机在基础合成页。接上粉碎轮、搅拌器与机械手，加装货运时刻表。</small>' +
+        btn('locate:roller', '查看辊压机 ›', 'flat') + btn('lines:power', '管理动力 ›', 'flat');
     case 'ae': {
       const valid = recipes.filter((r) => r.type === 'item' && unlocked(s, r));
       if (!valid.some((r) => r.id === target)) target = valid[0].id;
@@ -500,6 +630,90 @@ function packControl() {
       );
   }
 }
+function mapCard(key, region) {
+  const open = has(s, region.need);
+  return '<article class="recipe travel ' + (open ? '' : 'locked') + '">' +
+    '<img class="scene" alt="' + region.name + '" src="' + Landscape.panorama(key) + '">' +
+    '<div class="row"><div class="grow"><b>' + region.name + '</b> <em>' +
+    (s.visited[key] ? '已探访 ' + s.visited[key] + ' 次' : '未探访') + '</em>' +
+    '<small>' + region.desc + '</small><small>基础收获 · ' + list(region.safe) + '</small></div>' +
+    (open ? btn('scout:' + key, '出发 · ' + region.time / (has(s, 'observatory') ? 2 : 1) + ' 秒', 'green', !CV.canScout(s, key))
+      : btn('locate:' + region.need, '需' + names[region.need] + ' ›', 'flat')) + '</div>' +
+    '<div class="costs">' + costs(region.cost) + '</div></article>';
+}
+function bossCard(key) {
+  const f = CV.foes[key], won = s.slain[key], needs = [];
+  if (!s.visited[f.zone]) needs.push(btn('tripTab:map', '探访' + CV.regions[f.zone].name + ' ›', 'link'));
+  if (!has(s, f.need)) needs.push(btn('locate:' + f.need, names[f.need] + ' ›', 'link'));
+  return '<article class="recipe travel"><img class="scene" alt="' + f.name + '" src="' +
+    Landscape.panorama(f.zone, key) + '"><div class="row"><div class="grow"><b>' + f.name + '</b> <em>' +
+    (won ? '已征服' : '生命 ' + f.hp) + '</em><small>' + f.tip + '</small></div>' +
+    (won ? icon(Object.keys(f.loot)[0]) : btn('engage:' + key, '召唤', 'green', !CV.canFight(s, key))) +
+    '</div><small>首胜 · ' + list(f.loot) + '</small>' +
+    (won ? '' : '<div class="costs">' + costs(f.cost) + '</div>' + (needs.length ? '<small>需要 ' + needs.join(' ') + '</small>' : '')) + '</article>';
+}
+function expedition() {
+  const t = s.trip, zone = CV.regions[t.key];
+  const events = zone.events[t.event];
+  return '<article class="control travel"><img class="scene" alt="' + zone.name + '" src="' +
+    Landscape.panorama(t.key, t.left ? '' : zone.foe) + '">' +
+    title(zone.name, t.left ? '还有 ' + Math.ceil(t.left) + ' 秒' : '已抵达') +
+    (t.left ? bar(1 - t.left / t.time, 'gold') + '<small>队伍正在途中。可以继续生产，抵达后等待你决定。</small>'
+      : '<p>' + events[0] + '前方有' + CV.foes[zone.foe].name + '守卫的物资。</p>' +
+        '<small>带回 ' + list(CV.tripLoot(s)) + '</small><small>迎战获胜再得 ' + list(zone.extra) +
+        '，失败仍可带回基础收获。</small><div class="actions">' + btn('settle', '带回物资') +
+        btn('engage:' + zone.foe, '迎战守卫', 'green') + '</div>') + '</article>';
+}
+function combat() {
+  const b = s.battle, enemy = CV.foes[b.key], player = CV.equipment(s), next = CV.intent(s);
+  const stats = (name, hp, max, theme) => '<div><div class="heading"><b>' + name + '</b><em>' +
+    hp + ' / ' + max + '</em></div>' + bar(hp / max, theme) + '</div>';
+  return '<section class="control encounter"><img class="scene" alt="' + enemy.name + '" src="' +
+    Landscape.panorama(enemy.zone, b.key, next.enraged) + '">' + title(enemy.name,
+      '回合 ' + (b.turn + 1) + (next.enraged ? ' · 狂暴' : '')) +
+    '<div class="vitals">' + stats('我方', b.hp, player.hp, '') + stats('敌方', b.enemy, enemy.hp, 'red') + '</div>' +
+    '<div class="intent"><b>敌方预备 · ' + next.name + '　' + next.damage + ' 伤害</b><small>专注 ' + b.focus + ' / 3' +
+    (b.decay ? '　凋零 ' + b.decay + ' 层' : '') + (b.ward ? '　风障 ' + b.ward + ' 层' : '') +
+    '　面包 ×' + count(s, 'bread') + '</small></div>' +
+    '<div class="moves">' +
+    btn('act:attack', '攻击 · ' + (b.ward ? 1 : player.power) + ' 伤害') +
+    btn('act:guard', '格挡 · ' + (player.guard > 50 ? '全抵' : '减伤 ' + player.guard)) +
+    btn('act:smash', '重击 · ' + (player.power * 2 + 3) + ' 伤害', 'green', b.focus < 2) +
+    btn('act:heal', '面包 +16 · 余 ' + b.heals + ' 次', '', !b.heals || !count(s, 'bread') || b.hp >= player.hp) +
+    '</div><small class="combatLog" aria-live="polite">' + (b.turn ? '上回合造成 ' + b.dealt + ' 伤害，承受 ' +
+      b.taken + ' 伤害。' : '你先行动，随后敌方出招。') +
+    '</small><small>攻击和格挡各积攒 1 点专注。重击消耗 2 点专注。' + (enemy.tip || '') +
+    '</small>' + btn('act:flee', '撤退 · 可重试', 'flat') + '</section>';
+}
+function explore() {
+  if (s.battle) return combat();
+  const player = CV.equipment(s);
+  const gear = '<div class="row loadout">' + icon(has(s, 'blade') ? 'blade' : has(s, 'sword') ? 'sword' : 'bread') +
+    '<div class="grow"><b>远征队</b><small>生命 ' + player.hp + '　攻击 ' + player.power +
+    '　格挡 ' + (has(s, 'shield') ? '全抵' : '减伤 8') + '</small></div>' +
+    (tripFilter === 'gear' ? btn('tripTab:map', '返回地图 ›', 'flat') : btn('tripTab:gear', '整备 ›', 'flat')) + '</div>';
+  if (tripFilter === 'gear') return gear + '<p class="hint">装备制成后自动穿戴。出发和战斗补给都需要面包。</p>' +
+    ['bread', 'sword', 'shield', 'blade', 'observatory'].map((id) => recipe(byId[id])).join('');
+  if (tripFilter === 'boss') return gear + '<p class="hint">远征收集召唤物，获胜才扣除。每位首领只奖励一次，战利品可建群星观测台。</p>' +
+    CV.bossIds.map(bossCard).join('');
+  return gear + (s.trip ? expedition() :
+    '<p class="hint">选择一地出发，抵达后可带回物资或迎战守卫。首次归来会开通对应货运站。</p>' +
+    Object.entries(CV.regions).map(([k, r]) => mapCard(k, r)).join(''));
+}
+function gatherRow([label, id, req, pool, mod], j) {
+  if (mod && !s.mods.includes(mod)) return '';
+  const current = CV.harvest(s, j);
+  const first = current ? Object.keys(current.drop)[0] : id;
+  const details = current ? list(current.drop) : '需要' + names[req];
+  const gauge = current ? '<i style="width:' + current.done / current.effort * 100 + '%"></i>' : '';
+  const note = mod ? packs[mod][0] + ' · ' : '';
+  const tip = note + '可能获得 ' + Object.keys(pool).map((k) => names[k]).join('、');
+  return btn('gather:' + j,
+    icon(first, 'lg') + '<span class="grow"><b>' + label + '</b>' +
+    (current ? '<em>' + (current.tool ? names[current.tool] : '徒手') + ' · ' + current.left + ' 次</em>' : '') +
+    '<small>' + details + '</small></span><span class="balance">' + (current ? amount(count(s, first)) : '◇') +
+    '</span>' + gauge, 'area row a' + j, !current, 'title="' + tip + '"');
+}
 function render() {
   if (!s) return;
   const i = stage(s),
@@ -517,22 +731,12 @@ function render() {
       .join(''),
   );
   $('columns').dataset.view = view;
-  put('gatherHead', title('手动采集', '按住连续采集'));
-  put(
-    'areas',
-    areas
-      .map(([label, id, req, , mod], j) => {
-        if (mod && !s.mods.includes(mod)) return '';
-        const ok = has(s, req);
-        return btn(
-          'gather:' + j,
-          `${icon(id, 'lg')}<span class="grow"><b>${label}</b><small>${ok ? list(CV.yieldOf(s, j)) : '需要' + names[req]}</small></span><span>${ok ? amount(count(s, id)) : '◇'}</span><i></i>`,
-          'area row a' + j,
-          !ok,
-        );
-      })
-      .join(''),
-  );
+  put('gatherHead', title('手动采集', '连点或按住 · 预览本轮'));
+  put('areas', areas.map(gatherRow).join(''));
+  const [load, cap] = CV.stress(s);
+  put('powerBrief', has(s, 'wheel') ? btn('lines:power', (load > cap ? '过载 ' : '') +
+    load + '/' + cap + ' SU' + (has(s, 'grid') ? '　' + amount(count(s, 'rf')) + ' RF' : ''),
+    'flat ' + (load > cap ? 'warn' : '')) : '');
   put(
     'food',
     ['bread', ...(s.mods.includes('farm') ? ['soup'] : [])]
@@ -555,8 +759,10 @@ function render() {
     'tabs',
     [
       ['craft', '合成'],
-      ['factory', '生产线'],
-      ['mods', '拓展包' + (s.mods.length ? ' · ' + s.mods.length : '')],
+      ['village', '村庄'],
+      ['factory', '生产线' + (load > cap ? ' !' : '')],
+      ['explore', '探索' + (s.battle || s.trip?.left === 0 ? ' ◆' : '')],
+      ['mods', '拓展' + (s.mods.length ? ' · ' + s.mods.length : '')],
     ]
       .map(([t, l]) => btn('tab:' + t, l, t === tab ? 'on' : ''))
       .join(''),
@@ -574,35 +780,33 @@ function render() {
           .map(([f, l]) => btn('filter:' + f, l, filter === f ? 'on' : ''))
           .join('')
       : tab === 'mods'
-        ? s.mods.map((m) => btn('mod:' + m, icon(packs[m][2]) + packs[m][0], pack === m ? 'on' : '')).join('')
-        : '',
+        ? s.mods.map((m) => btn('mod:' + m, icon(packs[m][2], 'mini') + packs[m][0], pack === m ? 'on' : '')).join('')
+        : tab === 'factory'
+          ? [['all', '全部'], ['power', '动力与供电'], ['process', '采掘加工'], ['rail', '货运']]
+            .map(([k, l]) => btn('lines:' + k, l, lineFilter === k ? 'on' : '')).join('')
+          : tab === 'explore' && !s.battle
+            ? [['map', s.trip ? (s.trip.left ? '远征中' : '已抵达') : '远征地图'], ['boss', '首领挑战'], ['gear', '装备']]
+              .map(([k, l]) => btn('tripTab:' + k, l, tripFilter === k ? 'on' : '')).join('') : '',
   );
-  put(
-    'content',
-    tab === 'craft'
-      ? baseRecipes()
-      : tab === 'factory'
-        ? factory()
-        : !pack
-          ? '<p class="hint">此世界仅启用基础玩法。创建新世界时可选择拓展包。</p>'
-          : '<div class="control">' +
-            packControl() +
-            '</div>' +
-            recipes
-              .filter((r) => r.pack === pack)
-              .map(recipe)
-              .join(''),
-  );
+  $('recipeSearch').hidden = !(tab === 'craft' && filter === 'book');
+  const screens = { craft: baseRecipes, factory, village, explore };
+  put('content', tab === 'mods' ? (!pack
+    ? '<p class="hint">此世界仅启用基础玩法，包含机械动力、列车与首领。创建新世界时可选择拓展包。</p>'
+    : '<div class="control">' + packControl() + packSite() + '</div>' + recipes
+      .filter((r) => r.pack === pack)
+      .map(recipe)
+      .join('')) : screens[tab]());
   put(
     'goal',
     '<img class="town" alt="" src="' +
-      Landscape.town(i) +
+      (k === 'kiln' ? Landscape.panorama('village') : k === 'lathe' ? Landscape.panorama('rail') :
+        Landscape.town([0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 5, 6, 7][i])) +
       '">' +
       title('阶段 ' + String(i + 1).padStart(2, '0'), btn('guide', '路线 ›', 'link')) +
       '<h3>' +
       name +
       '</h3>' +
-      bar(i / 7, 'gold') +
+      bar(i / (stages.length - 1), 'gold') +
       '<p>' +
       desc +
       '</p>' +
@@ -629,11 +833,17 @@ function render() {
           'stock',
         ),
       )
-      .join('') || '<p class="hint">' + (search ? '没有匹配的物品' : '点击林地，收集第一根原木。') + '</p>',
+      .join('') || '<p class="hint">' + (search ? '没有匹配的物品' : '按住林地，进度满后收获第一组原木。') + '</p>',
   );
 }
 function achievements() {
-  return s.mods.length
+  const visited = Object.keys(CV.regions).filter(k => s.visited[k]).length;
+  const victories = CV.bossIds.filter(k => s.slain[k]).length;
+  return '<h3>群岛探索</h3><div class="step actions">' +
+    btn('tripTab:map', '地点 ' + visited + ' / ' + Object.keys(CV.regions).length + ' ›', 'flat') +
+    btn('tripTab:boss', '首领 ' + victories + ' / ' + CV.bossIds.length + ' ›', 'flat') +
+    btn('locate:observatory', icon('observatory') + (has(s, 'observatory') ? '✓ ' : '') + '群星观测台 ›', 'flat') +
+    '</div>' + (s.mods.length
     ? '<h3>拓展目标</h3>' +
         s.mods
           .map((k) => {
@@ -649,7 +859,7 @@ function achievements() {
             );
           })
           .join('')
-    : '';
+    : '');
 }
 function celebrate() {
   modal(
@@ -694,9 +904,10 @@ function guide() {
         )
         .join('') +
         achievements() +
-        '<p>每种设备最多建造 8 台。若生产线耗尽原料，请在生产线页暂停下游设备。拓展独立于主线。</p>',
+        '<p>普通设备每种最多 128 台。生产线可调速、调度和分台停机。设置库存保留量，避免机器耗尽原料。探索与拓展均可自选。</p>',
     ),
   );
+  dlg.querySelector('.step.current')?.scrollIntoView({ block: 'center' });
 }
 function info(id) {
   const found = areas.filter(
@@ -705,11 +916,20 @@ function info(id) {
       (!a[4] || s.mods.includes(a[4])),
   );
   const from = recipes.filter((r) => enabled(s, r) && ((r.out || r.id) === id || r.output?.[id]));
-  const b = CV.bosses.find((a) => a[2] === id);
+  const b = s.mods.includes('calamity') && CV.bosses.find((a) => a[2] === id);
+  const villages = Object.values(CV.jobs).filter((j) => j.output[id]).map((j) => j.name);
+  const stops = Object.values(CV.freight).filter((r) => r.output[id]).map((r) => r.name);
+  const routes = Object.values(CV.regions).filter((r) => r.safe[id] || r.extra[id] || r.events.some((e) => e[1][id]));
+  const enemies = CV.bossIds.filter((k) => CV.foes[k].loot[id]);
   let body =
-    found
-      .map((a) => '<p>手动采集 · ' + a[0] + (a[2] ? '（需要' + names[a[2]] + '）' : '') + '</p>')
-      .join('') +
+    found.map((a) => '<div class="step">' + btn('site:' + areas.indexOf(a), '手动采集 · ' + a[0] + ' ›', 'flat') +
+      '<small>本区随机出现 ' + Object.keys(a[3]).map((k) => names[k]).join('、') + '</small>' +
+      (a[2] && !has(s, a[2]) ? btn('locate:' + a[2], '需要' + names[a[2]] + ' ›', 'link') : '') +
+      '</div>').join('') +
+    (villages.length ? btn('village', '村庄 · ' + villages.join('、') + ' ›', 'flat') : '') +
+    (stops.length ? btn('lines:rail', '货运 · ' + stops.join('、') + ' ›', 'flat') : '') +
+    (routes.length ? btn('tripTab:map', '远征 · ' + routes.map((r) => r.name).join('、') + ' ›', 'flat') : '') +
+    (enemies.length ? btn('tripTab:boss', '首领 · ' + enemies.map((k) => CV.foes[k].name).join('、') + ' ›', 'flat') : '') +
     (b ? '<p>挑战 ' + b[0] + ' 获得</p>' : '') +
     (id === 'steel' ? '<p>需要成年龙和龙息锻炉</p>' : '') +
     from
@@ -720,7 +940,7 @@ function info(id) {
           '<small>' +
           (r.pack === 'base' ? '基础世界' : packs[r.pack][0]) +
           ' · ' +
-          list(r.cost) +
+          (r.type === 'machine' ? machineDesc(r) : list(r.cost)) +
           '</small></div>',
       )
       .join('');
@@ -732,7 +952,8 @@ function info(id) {
       .map((n) => btn('reserve:' + id + ':' + n, n || '关闭', (s.reserve[id] || 0) === n ? 'on' : ''))
       .join('') +
     '</div></div>';
-  modal(box(names[id] + '　×' + count(s, id), reserve + (body || '可在对应拓展包中获得。')));
+  const heading = '<span class="row">' + icon(id, 'xl') + names[id] + '　×' + count(s, id) + '</span>';
+  modal(box(heading, reserve + (body || '可在对应拓展包中获得。')));
 }
 function options() {
   modal(
@@ -763,7 +984,7 @@ function about() {
  <p>本项目并非 Minecraft 官方产品，未获得 Mojang Studios 或 Microsoft 的认可，与其不存在官方关联。</p>
  <p>所有第三方名称、商标及素材的权利归其各自权利人所有。项目开源许可证仅适用于其明确覆盖的内容，不代表对第三方知识产权的授权。</p>
  <p>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
- <small>v0.1.0 · MIT · 内置原创像素素材，拓展机制为本作简化改编。</small>`,
+ <small>v0.2.0 · MIT · 内置原创像素素材，拓展机制为本作简化改编。</small>`,
     ),
   );
 }
@@ -795,111 +1016,75 @@ function download(data, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const aliases = {
-  oak_log: 'wood',
-  oak_planks: 'plank',
-  cobblestone: 'stone',
-  iron_ore: 'ore',
-  iron_ingot: 'iron',
-  redstone: 'dust',
-  wheat: 'grain',
-  diamond: 'gem',
-  quartz: 'crystal',
-  gold_ingot: 'gold',
-  stone_bricks: 'brick',
-  crafting_table: 'bench',
-  wooden_pickaxe: 'pick',
-  stone_pickaxe: 'stonePick',
-  iron_pickaxe: 'ironPick',
-  stone_axe: 'axe',
-  furnace: 'kiln',
-  blast_furnace: 'smelt',
-  grass_block: 'grass',
-  grass_block_top: 'grass',
-  nether_star: 'star',
-  furnace_front: 'kiln',
-  blast_furnace_front: 'smelt',
-  crafting_table_front: 'bench',
-  iron_bars: 'sheet',
-  redstone_block: 'grid',
-  redstone_torch: 'circuit',
-  end_portal_frame_top: 'portal',
-  bricks: 'brick',
-  cogwheel: 'gear',
-  deployer: 'deployer',
-  incomplete_precision_mechanism: 'frame',
-  chemical_injection_chamber: 'inject',
-  chemical_infuser: 'infuse',
-  export_bus: 'bus',
-  water_wheel: 'wheel',
-  iron_sheet: 'sheet',
-  precision_mechanism: 'module',
-  mechanical_press: 'roller',
-  crushing_wheel: 'crush',
-  mechanical_mixer: 'mixer',
-  encased_fan: 'fan',
-  logic_processor: 'chip',
-  controller: 'network',
-  pattern_provider: 'provider',
-  crafting_unit: 'cpu',
-  storage_cell_1k: 'drive',
-  dust_iron: 'powder',
-  dirty_dust_iron: 'dirty',
-  clump_iron: 'clump',
-  enrichment_chamber: 'enrich',
-  electrolytic_separator: 'split',
-  purification_chamber: 'purify',
-  energized_smelter: 'electric',
-  wind_generator: 'wind',
-  machine_pulverizer: 'pulver',
-  machine_furnace: 'rfKiln',
-  machine_smelter: 'induct',
-  dynamo_stirling: 'dynamo',
-  organic_compost: 'compost',
-  rich_soil: 'soil',
-  cooking_pot: 'pot',
-  cutting_board: 'board',
-  vegetable_soup: 'soup',
-  carrot: 'veg',
-  tomato: 'veg',
-  dragonsteel_fire_ingot: 'steel',
-  dragonsteel_ice_ingot: 'steel',
-  dragon_scales_red: 'scale',
-  dragonegg_red: 'fireEgg',
-  dragonegg_blue: 'iceEgg',
-};
+function showGallery() {
+  const query = $('iconSearch').value.trim().toLowerCase();
+  const size = Number($('iconSize').value);
+  const gallery = IconRegistry.map(({ title, items }) => {
+    const matches = items.filter(({ id, key, sizes, aliases = [] }) =>
+      (!size || sizes.includes(size)) &&
+      [Art.labels[id], id + '.png', key, ...aliases].some((v) => v.toLowerCase().includes(query)));
+    if (!matches.length) return '';
+    return '<section><h3>' + title + '</h3><div class="preview">' +
+    matches.map(({ id, key, sizes }) =>
+      btn('png:' + id,
+        icon(id, size === 16 ? 'mini' : 'lg') +
+        '<span>' + Art.labels[id] + (Art.custom.has(id) ? ' ✓' : '') +
+        '<small>' + id + '.png</small></span>',
+        '', false, 'title="' + key + ' · 内置 ' + sizes.join(' / ') + ' px"'),
+    ).join('') + '</div></section>';
+  }).join('');
+  $('gallery').innerHTML = gallery || '<p>没有匹配的图标，试试其他关键词或规格。</p>';
+}
 function art() {
-  const keys = { ...names, grass: '资源包图标' };
+  const query = dlg.open && $('iconSearch') ? $('iconSearch').value : '';
+  const size = dlg.open && $('iconSize') ? $('iconSize').value : '';
   modal(
     box(
       '资源包',
-      '<p>按文件名替换物品图标，可多选透明 PNG。推荐 16 或 32 像素正方形，最大 256 像素。点击图标可下载当前 PNG 作为重绘模板。仅导入你有权使用的素材。</p><div class="actions">' +
+      '<details class="packHelp"><summary>点击图标下载 PNG · 查看导入说明</summary>' +
+        '<p>仅导入有权使用的静态方形 PNG，最大 256 像素、256 KiB。文件名用物品 ID 或兼容别名，如 wood.png。' +
+        '分尺寸导入可用 icons/vanilla/16/oak_log.png 和 icons/vanilla/32/oak_log.png。' +
+        '按内置规格筛选后可分别下载小图和大图。只导入一个规格时共用这张图。</p></details>' +
+        '<div class="actions artActions">' +
         btn('textures', '导入 PNG', 'green') +
         btn('folder', '导入文件夹') +
         btn('manifest', '下载 ID 表') +
         btn('restore', '恢复内置', '', !Art.custom.size) +
-        '</div><p>已替换 ' +
-        Art.custom.size +
-        ' 张 · 对所有世界生效</p><div class="preview">' +
-        Object.entries(keys)
-          .map(([k, v]) =>
-            btn(
-              'png:' + k,
-              icon(k, 'lg') +
-                '<span>' +
-                v +
-                (Art.custom.has(k) ? ' ✓' : '') +
-                '<small>' +
-                k +
-                '.png</small></span>',
-            ),
-          )
-          .join('') +
-        '</div>',
+        '</div><p>已替换 ' + Art.custom.size + ' / ' + Art.entries.length +
+        ' · 所有世界共享</p>' +
+        '<div class="row iconFilters"><input id="iconSearch" placeholder="名称、ID 或命名空间" aria-label="搜索图标">' +
+        '<select id="iconSize" aria-label="按内置规格筛选"><option value="">全部规格</option>' +
+        '<option value="16">16 px 小图</option><option value="32">32 px 大图</option></select></div>' +
+        '<p id="artNotice" class="warn" role="status"></p><div id="gallery"></div>',
     ),
     true,
   );
+  $('iconSearch').value = query;
+  $('iconSize').value = size;
+  $('iconSearch').oninput = $('iconSize').onchange = showGallery;
+  showGallery();
+  $('artNotice').textContent = Art.missing.size ? '缺失图标 · ' + [...Art.missing].join('、') : '';
 }
+function refreshIcons() {
+  for (const img of document.querySelectorAll('img[data-icon]')) {
+    const src = Art.sprite(img.dataset.icon, img.width);
+    if (src && img.getAttribute('src') !== src) img.src = src;
+  }
+}
+document.addEventListener('error', (event) => {
+  const img = event.target;
+  if (!img.matches?.('img[data-icon]')) return;
+  const id = img.dataset.icon;
+  if (Art.custom.has(id) && img.getAttribute('src')?.startsWith('data:')) {
+    Art.custom.delete(id);
+    refreshIcons();
+    toast('自定义图标无法显示，已切回内置图标 · ' + Art.labels[id]);
+    return;
+  }
+  img.alt = '缺图';
+  Art.reportMissing(id);
+  if ($('artNotice')) $('artNotice').textContent = '缺失图标 · ' + [...Art.missing].join('、');
+}, true);
 function artDB(write = false) {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('craftiverse-art', 1);
@@ -913,59 +1098,82 @@ function artDB(write = false) {
       else {
         const q = obj.get('icons');
         q.onsuccess = () => {
-          for (const [k, url] of q.result || [])
-            if (typeof url === 'string' && /^data:image\/png;base64,[a-z0-9+/=]+$/i.test(url))
-              Art.custom.set(k, url);
+          for (const [id, value] of q.result || []) Art.restore(id, value);
         };
       }
       tr.oncomplete = () => {
         db.close();
         resolve();
       };
-      tr.onabort = () => reject(tr.error);
+      tr.onabort = () => {
+        db.close();
+        reject(tr.error);
+      };
     };
   });
 }
-async function storeArt() {
+async function storeArt(message = '') {
   try {
     await artDB(true);
   } catch {
-    toast('资源包无法持久保存，本次会话有效');
+    message = '资源包无法持久保存，本次会话有效';
   }
+  refreshIcons();
   if (s) render();
-  else if (page === 'home') home();
   if (dlg.open) art();
+  if (message) toast(message);
+}
+async function readIcon(file, size) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer);
+  if (bytes.length < 33 || view.getUint32(0) !== 0x89504e47 || view.getUint32(4) !== 0x0d0a1a0a ||
+      view.getUint32(12) !== 0x49484452) return;
+  const width = view.getUint32(16);
+  if (!width || width > 256 || width !== view.getUint32(20) || (size && width !== size)) return;
+  // Check the APNG control chunk before decoding anything.
+  for (let at = 8; at + 12 <= bytes.length; at += 12 + view.getUint32(at))
+    if (view.getUint32(at + 4) === 0x6163544c) return;
+  const url = await new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = no;
+    r.readAsDataURL(file);
+  });
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  if (img.naturalWidth === width && img.naturalHeight === width) return url;
 }
 $('folder').onchange = $('textures').onchange = async (e) => {
   const files = [...e.target.files].filter((f) => /\.png$/i.test(f.name));
   e.target.value = '';
+  await artReady;
+  const candidates = [];
+  for (const file of files) {
+    const match = Art.matchFile(file.webkitRelativePath || file.name);
+    if (match && file.type === 'image/png' && file.size <= 262144) candidates.push({ file, ...match });
+  }
+  // A bad file cannot suppress a lower-priority valid candidate. Both resolution variants may win.
+  candidates.sort((a, b) => b.rank - a.rank || b.size - a.size);
+  const accepted = new Map();
   let n = 0;
-  const chosenFiles = new Map();
-  for (const f of files) {
-    const base = f.name.replace(/\.png$/i, ''),
-      k = Object.hasOwn(aliases, base) ? aliases[base] : base;
-    if (!(Object.hasOwn(names, k) || k === 'grass') || f.type !== 'image/png' || f.size > 262144) continue;
-    if (base === k || !chosenFiles.has(k)) chosenFiles.set(k, f);
-  }
-  for (const [k, f] of chosenFiles) {
+  for (const { file, id, size } of candidates) {
+    const current = accepted.get(id);
+    if (current && (typeof current === 'string' || !size || current[size])) continue;
     try {
-      const url = await new Promise((ok, no) => {
-        const r = new FileReader();
-        r.onload = () => ok(r.result);
-        r.onerror = no;
-        r.readAsDataURL(f);
-      });
-      if (!url.startsWith('data:image/png;base64,iVBORw0KGgo')) continue;
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      if (img.width !== img.height || img.width > 256) continue;
-      Art.custom.set(k, url);
+      const url = await readIcon(file, size);
+      if (!url) continue;
+      accepted.set(id, size ? { ...current, [size]: url } : url);
       n++;
-    } catch {}
+    } catch {
+      // Invalid PNGs are counted as skipped and leave the previous override intact.
+    }
   }
-  toast('已载入 ' + n + ' 张，跳过 ' + (files.length - n) + ' 张');
-  await storeArt();
+  for (const [id, value] of accepted) {
+    const previous = Art.custom.get(id);
+    Art.custom.set(id, typeof value === 'object' && typeof previous === 'object' ? { ...previous, ...value } : value);
+  }
+  await storeArt('已载入 ' + n + ' 张，跳过 ' + (files.length - n) + ' 张');
 };
 $('loadfile').onchange = async (e) => {
   const file = e.target.files[0];
@@ -990,6 +1198,7 @@ function locate(id) {
   const r = byId[id];
   view = 'craft';
   if (r.pack === 'base') {
+    craftSearch = $('recipeSearch').value = '';
     tab = 'craft';
     filter = 'book';
   } else {
@@ -997,7 +1206,10 @@ function locate(id) {
     pack = r.pack;
   }
   render();
-  const card = $('content').querySelector('[data-id="' + id + '"]');
+  revealCard('id', id);
+}
+function revealCard(attribute, id) {
+  const card = $('content').querySelector('[data-' + attribute + '="' + id + '"]');
   if (card) {
     card.scrollIntoView({ block: 'nearest' });
     if (settings.animate)
@@ -1041,16 +1253,20 @@ function battle() {
     bar(fight.hp / CV.bosses[s.wins][3], 'gold');
 }
 function collect(j) {
+  if (!CV.siteOpen(s, j)) return;
   const y = CV.gather(s, j);
-  if (!Object.keys(y).length) return;
-  ping(230 + j * 36);
   render();
+  if (!Object.keys(y).length) {
+    ping(175 + CV.harvest(s, j).done * 12);
+    return;
+  }
+  ping(360 + j * 29);
   const b = $('areas').querySelector('[data-act="gather:' + j + '"]');
   if (b && settings.animate) {
     const p = b.getBoundingClientRect(),
       el = document.createElement('div');
     el.className = 'float';
-    el.textContent = '+' + Object.values(y)[0] + ' ' + names[areas[j][1]];
+    el.textContent = Object.entries(y).map(([id, n]) => '+' + n + ' ' + names[id]).join('　');
     el.style.left = p.left + p.width * 0.32 + 'px';
     el.style.top = p.top + 'px';
     document.body.append(el);
@@ -1077,14 +1293,27 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
 window.addEventListener('blur', stopHold);
 document.addEventListener('input', (e) => {
   if (e.target.id === 'worldname') draft = e.target.value;
+  if (e.target.id === 'recipeSearch') {
+    craftSearch = e.target.value;
+    $('content').scrollTop = 0;
+    render();
+  }
   if (e.target.id === 'search') {
     search = e.target.value.trim();
     render();
   }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.isComposing && e.target.id === 'worldname') dispatch('create');
-  if (e.key === 'Enter' && !e.isComposing && e.target.id === 'rename') dispatch('confirmName');
+  if (e.key === 'Enter' && !e.isComposing) {
+    // Closing a dialog restores focus to its launcher. Don't also click it.
+    if (e.target.id === 'unitCount') {
+      e.preventDefault();
+      dlg.querySelector('[data-act^="confirmUnits:"]').click();
+    } else if (e.target.id === 'worldname' || e.target.id === 'rename') {
+      e.preventDefault();
+      dispatch(e.target.id === 'worldname' ? 'create' : 'confirmName');
+    }
+  }
   if (e.key !== 'Escape' || dlg.open) return;
   if (s) menu();
   else if (page === 'new') directory();
@@ -1226,7 +1455,12 @@ function dispatch(action) {
       break;
     case 'png': {
       const a = document.createElement('a');
-      a.href = Art.sprite(k);
+      const src = Art.sprite(k, Number($('iconSize').value) || 32);
+      if (!src) return toast('图标缺失 · ' + k);
+      const url = src.startsWith('data:') || location.protocol !== 'file:' ? src :
+        typeof IconPNGs !== 'undefined' && IconPNGs[src];
+      if (!url) return toast('请先重新构建图标资源');
+      a.href = url;
       a.download = k + '.png';
       a.click();
       break;
@@ -1248,7 +1482,7 @@ function dispatch(action) {
       storeArt();
       break;
     case 'manifest':
-      download({ icons: { ...names, grass: '资源包图标' }, aliases }, 'Craftiverse-icons');
+      download(Art.manifest(), 'Craftiverse-icons');
       break;
     case 'about':
       about();
@@ -1275,6 +1509,13 @@ function dispatch(action) {
     case 'locate':
       locate(k);
       break;
+    case 'manage':
+      view = 'craft';
+      tab = 'factory';
+      lineFilter = k === 'train' ? 'rail' : CV.sources[k] || byId[k].output.rf ? 'power' : 'process';
+      render();
+      revealCard('line', k);
+      return;
     case 'info':
       info(k);
       break;
@@ -1283,11 +1524,27 @@ function dispatch(action) {
       save();
       info(k);
       break;
+    case 'site': {
+      close();
+      view = 'gather';
+      render();
+      const el = $('areas').querySelector('[data-act="gather:' + k + '"]');
+      el?.scrollIntoView({ block: 'nearest' });
+      el?.focus();
+      break;
+    }
+    case 'village':
+      close();
+      view = 'craft';
+      tab = 'village';
+      $('content').scrollTop = 0;
+      break;
     case 'view':
       view = k;
       break;
     case 'tab':
       tab = k;
+      if (k === 'explore' && s.trip?.left === 0) tripFilter = 'map';
       $('content').scrollTop = 0;
       break;
     case 'filter':
@@ -1299,8 +1556,7 @@ function dispatch(action) {
       $('content').scrollTop = 0;
       break;
     case 'gather':
-      collect(+k);
-      break;
+      return collect(+k);
     case 'eat':
       CV.eat(s, k);
       break;
@@ -1308,26 +1564,96 @@ function dispatch(action) {
     case 'batch': {
       const before = stage(s),
         r = byId[k],
-        n = a === 'batch' ? Math.min(64, afford(s, r.cost)) : 1;
+        n = a === 'batch' ? batchSize(r) : 1;
       if (CV.make(s, k, n)) {
         if (k === 'city') celebrate();
         else if (before !== stage(s)) {
           ping(780);
           toast('◆ 进入新阶段 · ' + stages[stage(s)][0]);
-        } else toast((r.type === 'item' ? '获得 ' : '已建成 ') + names[r.out || k] + ' ×' + n * r.n);
+        } else toast((k === 'villager' ? '已招募 ' : r.type === 'item' ? '获得 ' : '已建成 ') + names[r.out || k] + ' ×' + n * r.n);
         save();
       }
       break;
     }
+    case 'lines':
+      close();
+      view = 'craft';
+      tab = 'factory';
+      lineFilter = k;
+      $('content').scrollTop = 0;
+      break;
     case 'toggle':
       s.off[k] = !s.off[k];
       save();
       break;
+    case 'editUnits':
+      unitDialog(k);
+      break;
+    case 'chooseUnits':
+      $('unitCount').value = k;
+      break;
+    case 'confirmUnits':
+      if (!$('unitCount').reportValidity() || !CV.setRunning(s, k, $('unitCount').valueAsNumber)) return;
+      close();
+      save();
+      break;
+    case 'units':
+    case 'allUnits':
+      CV.setRunning(s, k, a === 'units' ? CV.running(s, k) + Number(v) : s.made[k]);
+      save();
+      break;
+    case 'job':
+      CV.assign(s, k, Number(v));
+      save();
+      break;
+    case 'route':
+      if (CV.setRoute(s, k)) toast('下一班发往' + CV.freight[k].name);
+      save();
+      break;
+    case 'tripTab':
+      close();
+      tab = 'explore';
+      view = 'craft';
+      tripFilter = k;
+      $('content').scrollTop = 0;
+      break;
+    case 'scout':
+      if (CV.scout(s, k)) {
+        save();
+        $('content').scrollTop = 0;
+        toast('远征队前往' + CV.regions[k].name);
+      }
+      break;
+    case 'engage':
+      if (CV.engage(s, k)) {
+        save();
+        $('content').scrollTop = 0;
+      }
+      break;
+    case 'act':
+    case 'settle': {
+      const first = s.trip && !s.visited[s.trip.key] && (a === 'settle' || !CV.foes[s.battle.key].cost) && s.trip.key;
+      const outcome = a === 'settle' ? { result: 'return', loot: CV.settle(s) } : CV.act(s, k);
+      if (!outcome) break;
+      if (outcome.result === 'continue') ping(k === 'smash' ? 120 : k === 'guard' ? 690 : 330);
+      else {
+        $('content').scrollTop = 0;
+        if (outcome.loot) {
+          const loot = Object.entries(outcome.loot).map(([id, n]) => '<div class="row projected">' +
+            icon(id) + names[id] + ' ×' + n + '</div>').join('');
+          modal(box(outcome.result === 'win' ? '战斗胜利' : '远征归来',
+            (first ? '<p>发现货运站 · ' + CV.freight[first].name + '，建造列车后可直达。</p>' : '') + loot));
+        } else toast(outcome.result === 'lose' ? '队伍已撤回，整备后可以重试' : '已撤退，可重新挑战');
+      }
+      save();
+      break;
+    }
     case 'auto':
       s.auto = !s.auto;
       break;
     case 'rpm':
-      s.rpm = +k;
+      CV.setRpm(s, +k);
+      save();
       break;
     case 'rich':
       s.rich = !s.rich;
@@ -1386,7 +1712,10 @@ function update() {
   acc += Math.max(0, now - last);
   last = now;
   if (acc >= 250) {
+    const travelling = s.trip?.left > 0;
     CV.advance(s, acc / 1000);
+    if (travelling && s.trip?.left === 0 && !document.hidden)
+      toast('远征队已抵达' + CV.regions[s.trip.key].name + ' · 前往探索');
     acc %= 250;
     if (!document.hidden) render();
   }
@@ -1412,9 +1741,12 @@ window.addEventListener('storage', (e) => {
 });
 read();
 home();
-artDB()
+const artReady = artDB()
   .then(() => {
-    if (page === 'home' && !dlg.open) home();
+    if (!Art.custom.size) return;
+    // Keep the current DOM and keyboard focus when IndexedDB finishes after first paint.
+    refreshIcons();
+    if (dlg.open && $('gallery')) art();
     if (s) render();
   })
   .catch(() => {});

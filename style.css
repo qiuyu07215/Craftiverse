@@ -36,7 +36,8 @@ main {
   height: 100dvh;
 }
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -66,7 +67,8 @@ button:not(:disabled):hover {
   border-color: #98bac8;
 }
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }
@@ -82,7 +84,7 @@ button:disabled {
   border-color: #233240;
   text-shadow: none;
 }
-button.green,
+button.green:enabled,
 .on {
   background: #458043;
   color: #faffed;
@@ -112,7 +114,8 @@ button.flat:not(:disabled):hover,
 .link:hover {
   background: #ffffff12;
 }
-input {
+input,
+#iconSize {
   width: 100%;
   min-width: 0;
   background: var(--recess);
@@ -157,23 +160,12 @@ em {
   color: #ffc286;
 }
 .pixel {
+  image-rendering: crisp-edges;
   image-rendering: pixelated;
   object-fit: contain;
-  width: 26px;
-  height: 26px;
   flex-shrink: 0;
-}
-.lg {
-  width: 42px;
-  height: 42px;
-}
-.xl {
-  width: 60px;
-  height: 60px;
-}
-.huge {
-  width: 90px;
-  height: 90px;
+  vertical-align: middle;
+  user-select: none;
 }
 .row,
 .heading,
@@ -496,11 +488,34 @@ dialog.wide {
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 6px;
 }
-.preview > div {
-  background: var(--recess);
-  padding: 6px;
-  display: flex;
-  align-items: center;
+#gallery h3 {
+  color: var(--gold);
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+.packHelp {
+  margin: 5px 0 10px;
+  color: #cfdae4;
+  overflow-wrap: anywhere;
+}
+.packHelp summary {
+  cursor: pointer;
+}
+.packHelp summary:hover {
+  color: var(--gold);
+}
+.iconFilters {
+  flex-wrap: wrap;
+}
+#iconSearch {
+  flex: 1 1 176px;
+}
+#iconSize {
+  width: auto;
+  flex-shrink: 0;
+}
+.preview span {
+  overflow-wrap: anywhere;
 }
 #toast,
 .float {
@@ -560,10 +575,6 @@ header {
   font-size: 19px;
   letter-spacing: 0.5px;
   color: var(--gold);
-}
-.brandSmall img {
-  width: 33px;
-  height: 33px;
 }
 #worldLabel {
   border-left: 1px solid #4f6272;
@@ -630,7 +641,7 @@ aside,
 .area:disabled .pixel {
   filter: grayscale(0.8);
 }
-.area span:last-of-type {
+.area .balance {
   color: var(--gold);
   font-size: 16px;
 }
@@ -647,27 +658,33 @@ aside,
   background: linear-gradient(115deg, #7c4141, #482d3d);
 }
 .a6,
-.a9 {
+.a9,
+.a12 {
   background: linear-gradient(115deg, #265f77, #233848);
 }
-.a7 {
+.a7,
+.a11 {
   background: linear-gradient(115deg, #644a82, #3b2e52);
 }
-.area:active:not(:disabled) i {
+.a10 {
+  background: linear-gradient(115deg, #3c685f, #2a4447);
+}
+.a13 {
+  background: linear-gradient(115deg, #585975, #3a4254);
+}
+.area em {
+  display: inline-block;
+  padding-left: 8px;
+  color: #c9ecda;
+  font-size: 12px;
+}
+.area i {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 3px;
+  height: 5px;
   background: var(--mint);
-  animation: mine 0.33s linear infinite;
-}
-@keyframes mine {
-  from {
-    width: 0;
-  }
-  to {
-    width: 100%;
-  }
+  transition: width 0.1s linear;
 }
 #food {
   display: grid;
@@ -709,10 +726,6 @@ nav button.on {
   padding: 4px 9px;
   min-height: 31px;
 }
-#filters .pixel {
-  width: 20px;
-  height: 20px;
-}
 #content {
   padding: 10px;
   background: #162231;
@@ -747,6 +760,21 @@ nav button.on {
   padding: 6px 10px;
   font-size: 14px;
 }
+#content button.fleetLink {
+  min-height: 22px;
+  padding: 1px 3px;
+  color: var(--mint);
+  font-size: 13px;
+  white-space: nowrap;
+}
+#content button.expandMachine {
+  padding: 0;
+  min-width: 34px;
+  flex-shrink: 0;
+}
+#content button.expandMachine:hover {
+  border-color: var(--gold);
+}
 .recipe small {
   line-height: 1.45;
 }
@@ -765,10 +793,6 @@ nav button.on {
   box-shadow: none;
   gap: 3px;
   font-weight: 500;
-}
-.chip .pixel {
-  width: 21px;
-  height: 21px;
 }
 .short {
   color: #ffc39a;
@@ -790,6 +814,144 @@ nav button.on {
 .bar.gold i {
   background: #ffc469;
 }
+.bar.red i {
+  background: #ff8875;
+}
+#tabs button {
+  white-space: nowrap;
+  padding: 5px;
+}
+#recipeSearch {
+  width: calc(100% - 20px);
+  margin: 0 10px 8px;
+  padding: 5px 9px;
+  font-size: 14px;
+}
+#powerBrief button {
+  font-size: 14px;
+  color: #a9e6cf;
+  background: #162535;
+}
+#powerBrief button.warn {
+  color: #ffb08b;
+}
+.control .resources,
+.units,
+.loadout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.resources {
+  border-top: 1px solid #4b5c63;
+  margin-top: 6px;
+}
+.units {
+  gap: 3px;
+  font-size: 13px;
+  max-width: 44%;
+  justify-content: end;
+}
+.lineRow,
+.rail {
+  container-type: inline-size;
+}
+.lineRow em,
+.rail em {
+  display: inline-block;
+}
+@container (max-width: 490px) {
+  .row:has(> .units .unitNumber) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .row > .units:has(.unitNumber) {
+    grid-column: 1 / -1;
+    max-width: none;
+    gap: 5px;
+    justify-content: start;
+  }
+}
+.presets {
+  margin-top: 10px;
+}
+#unitCount {
+  margin-top: 6px;
+}
+.units button,
+.recipe .units button {
+  font-size: 13px;
+  min-width: 30px;
+  min-height: 32px;
+  padding: 3px 6px;
+}
+.units .unitNumber,
+.recipe .units .unitNumber {
+  border: 1px solid #526983;
+  background: var(--recess);
+  box-shadow: none;
+  color: var(--gold);
+  padding: 3px;
+}
+.staff .row > b {
+  min-width: 22px;
+  text-align: center;
+  color: var(--gold);
+}
+.rail .scene,
+.settlement .scene,
+.travel .scene,
+.encounter .scene {
+  aspect-ratio: 240 / 62;
+  max-height: none;
+}
+.freightLink {
+  justify-content: start;
+  background: #4e4340;
+  color: #ffe5ac;
+  width: 100%;
+  margin-bottom: 9px;
+}
+.loadout {
+  background: #24384a;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+.loadout small {
+  margin: 0;
+}
+.control.encounter {
+  line-height: 1.65;
+}
+.encounter .intent {
+  background: #182737;
+  border-left: 3px solid #ffad78;
+  margin: 12px 0;
+  padding: 7px 12px;
+}
+.intent b {
+  color: #ffc286;
+}
+.moves,
+.vitals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+.vitals .heading {
+  gap: 3px;
+}
+.moves button {
+  min-height: 42px;
+}
+.encounter .combatLog {
+  color: var(--gold);
+  margin: 10px 0 6px;
+}
+.staff .row button {
+  min-width: 36px;
+}
 .control {
   background: #203846;
   line-height: 2;
@@ -805,6 +967,14 @@ nav button.on {
 .control small {
   line-height: 1.65;
   color: #bed0d8;
+}
+.control .packSite {
+  width: 100%;
+  background: var(--recess);
+  color: var(--mint);
+  margin-top: 8px;
+  justify-content: start;
+  text-align: left;
 }
 aside {
   gap: 12px;
@@ -914,7 +1084,8 @@ dialog:has(.confetti) {
   padding: 0 4px;
 }
 .preview button {
-  padding: 4px;
+  padding: 6px;
+  gap: 9px;
   font-size: 13px;
   justify-content: start;
   text-align: left;
@@ -963,6 +1134,13 @@ dialog:has(.confetti) {
   }
 }
 @media (max-width: 1000px) {
+  #tabs button {
+    font-size: 14px;
+    padding: 4px 2px;
+  }
+  #powerBrief {
+    display: none;
+  }
   #columns {
     grid-template-columns: 240px minmax(330px, 1fr) 210px;
     gap: 6px;
@@ -985,10 +1163,6 @@ dialog:has(.confetti) {
   }
   #filters button {
     padding: 4px 6px;
-  }
-  .lg {
-    width: 36px;
-    height: 36px;
   }
 }
 @media (max-width: 820px), (max-height: 510px) {
@@ -1132,6 +1306,23 @@ dialog:has(.confetti) {
     min-height: 185px;
   }
 }
+@media (max-width: 500px) {
+  .preview {
+    grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+  }
+  .preview button {
+    gap: 6px;
+  }
+}
+@media (max-width: 365px) {
+  .artActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .packHelp summary {
+    font-size: 13px;
+  }
+}
 @media (max-width: 390px) {
   .sheet {
     padding: 8px;
@@ -1139,10 +1330,6 @@ dialog:has(.confetti) {
   .actions button {
     padding: 5px;
     font-size: 12px;
-  }
-  .recipe .lg {
-    width: 30px;
-    height: 30px;
   }
   .recipe .row {
     gap: 4px;
@@ -1155,5 +1342,18 @@ dialog:has(.confetti) {
   }
   .menu button {
     font-size: 16px;
+  }
+  #tabs button {
+    font-size: 13px;
+  }
+  .control {
+    padding: 8px;
+  }
+  .moves button {
+    padding: 4px;
+  }
+  .control .rpm button {
+    padding: 4px 6px;
+    font-size: 12px;
   }
 }
