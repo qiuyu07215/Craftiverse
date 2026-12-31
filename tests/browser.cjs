@@ -3,6 +3,84 @@ const path = require('node:path'),
   assert = require('node:assert/strict'),
   fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+async function feedback(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 375, height: 667 }, offline: true });
+  const errors = [];
+  p.on('pageerror', e => errors.push(e));
+  p.setDefaultTimeout(5000);
+  const click = act => p.locator('[data-act="' + act + '"]:visible').first().click();
+  await p.goto(url);
+  const levels = await p.evaluate(async () => {
+    // Render the game's own effects into samples without using system volume.
+    const results = {};
+    for (const kind of ['click', 'strike', 'drop', 'craft', 'stage', 'mute']) {
+      ctx = new OfflineAudioContext(1, 44100, 44100);
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+      noise = ctx.createBuffer(1, 4410, 44100);
+      settings.sound = kind !== 'mute';
+      ping(360, kind);
+      const data = (await ctx.startRendering()).getChannelData(0);
+      results[kind] = Math.max(...data.map(Math.abs));
+    }
+    settings.sound = true;
+    ctx = master = noise = null;
+    return results;
+  });
+  assert.equal(levels.mute, 0);
+  for (const kind of ['click', 'strike', 'drop', 'craft', 'stage'])
+    assert.ok(levels[kind] > 0.09 && levels[kind] < 1, JSON.stringify(levels));
+  await click('options');
+  await p.locator('#volume').fill('40');
+  await click('opt:sound');
+  assert.ok(await p.isDisabled('#volume'));
+  await p.reload();
+  await click('options');
+  assert.equal(await p.inputValue('#volume'), '40');
+  await click('opt:sound');
+  await click('close');
+  for (const act of ['worlds', 'new', 'preset:all', 'create', 'view:gather']) await click(act);
+  assert.match(await p.innerText('#food'), /手动采集产量 ×2 · 45 秒/);
+  await click('locate:bread');
+  assert.ok(await p.locator('[data-id="bread"]').isVisible());
+  await click('view:gather');
+  await click('locate:pot');
+  assert.ok(await p.locator('[data-id="pot"]').isVisible());
+  await p.evaluate(() => {
+    Object.assign(s.bag, { wood: 9, bread: 5, plank: 18, stick: 4, stone: 23 });
+    render();
+  });
+  await click('view:gather');
+  await click('eat:bread');
+  assert.match(await p.innerText('#food'), /生效中/);
+  await click('view:craft');
+  await click('tab:craft');
+  await click('filter:all');
+  await click('batch:plank');
+  await click('adjust:1');
+  assert.equal(await p.inputValue('#batchCount'), '3');
+  assert.match(await p.innerText('#batchPreview'), /木板 ×12/);
+  assert.ok(await p.evaluate(() => dlg.scrollWidth <= dlg.clientWidth));
+  if (process.env.SHOTS) await p.screenshot({ path: 'shots/qty.png' });
+  await p.evaluate(() => { s.bag.wood = 1; previewBatch(); });
+  assert.ok(await p.locator('[data-act="confirmBatch:plank"]').isDisabled());
+  await p.evaluate(() => { s.bag.wood = 9; previewBatch(); });
+  await p.locator('#batchCount').press('Enter');
+  assert.deepEqual(await p.evaluate(() => [s.bag.wood, s.bag.plank]), [6, 30]);
+  for (const id of ['bench', 'villager', 'pick', 'axe', 'kiln']) await click('make:' + id);
+  assert.match(await p.innerText('.trail'), /新手指引完成/);
+  assert.match(await p.innerText('#toast'), /新手指引完成 · 04/);
+  if (process.env.SHOTS) await p.screenshot({ path: 'shots/graduation.png' });
+  await click('locate:shop');
+  assert.ok(await p.locator('[data-id="shop"]').isVisible());
+  await click('view:gather');
+  const before = await p.evaluate(() => [s.bag.wood, CV.harvest(s, 0).drop.wood]);
+  await click('gather:0');
+  assert.equal(await p.evaluate(() => s.bag.wood), before[0] + before[1]);
+  if (process.env.SHOTS) await p.screenshot({ path: 'shots/food.png' });
+  assert.deepEqual(errors, []);
+  await p.close();
+}
 async function touchOpening(browser, url) {
   const context = await browser.newContext({
     isMobile: true, hasTouch: true, offline: true, viewport: { width: 375, height: 667 },
@@ -21,11 +99,12 @@ async function touchOpening(browser, url) {
     assert.equal(await page.evaluate(() => s.dig.wood), 2);
     await tap('gather:0');
     assert.equal(await page.evaluate(() => s.gathered.wood), 1);
-    for (let i = 0; i < 6; i++) await tap('gather:0');
-    for (let i = 0; i < 12; i++) await tap('gather:1');
-    for (const act of ['view:craft', 'batch:plank', 'make:bench', 'batch:bread',
+    for (let i = 0; i < 9; i++) await tap('gather:0');
+    for (let i = 0; i < 24; i++) await tap('gather:1');
+    for (const act of ['view:craft', 'batch:plank', 'adjust:max', 'confirmBatch:plank', 'make:bench',
+                       'batch:bread', 'adjust:max', 'confirmBatch:bread',
                        'tab:village', 'make:villager', 'job:lumber:-1', 'job:farmer:1']) await tap(act);
-    assert.deepEqual(await page.evaluate(() => [s.jobs.farmer, CV.idle(s), s.gathered.wood]), [1, 0, 3]);
+    assert.deepEqual(await page.evaluate(() => [s.jobs.farmer, CV.idle(s), s.gathered.wood]), [1, 0, 4]);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -64,7 +143,19 @@ async function touchOpening(browser, url) {
     for (let j = 0; j < 2; j++) await click('gather:0');
     assert.equal(await p.evaluate(() => CV.count(s, 'wood')), 0);
     for (let j = 0; j < 4; j++) await click('gather:0');
+    const logs = await p.evaluate(() => s.bag.wood);
     await click('batch:plank');
+    assert.equal(await p.inputValue('#batchCount'), '2');
+    assert.equal(await p.evaluate(() => s.bag.wood), logs);
+    await p.fill('#batchCount', '1.5');
+    assert.ok(await p.locator('[data-act="confirmBatch:plank"]').isDisabled());
+    await p.locator('dialog [data-act="close"]').last().click();
+    assert.equal(await p.evaluate(() => s.bag.wood), logs);
+    await click('batch:plank');
+    await click('adjust:max');
+    assert.match(await p.innerText('#batchPreview'), /剩余 0/);
+    await click('confirmBatch:plank');
+    assert.equal(await p.innerText('#items .depleted[data-act="info:wood"] b'), '0');
     await click('make:bench');
     await click('make:stick');
     for (let j = 0; j < 3; j++) await click('gather:0');
@@ -187,6 +278,8 @@ async function touchOpening(browser, url) {
     await p.fill('#recipeSearch', '风车');
     assert.deepEqual(await p.locator('#content article').evaluateAll(els => els.map(el => el.dataset.id)), ['windmill']);
     await click('batch:windmill');
+    await click('adjust:max');
+    await click('confirmBatch:windmill');
     await click('make:windmill');
     const windmills = () => p.evaluate(() => [s.made.windmill, CV.running(s, 'windmill')]);
     assert.deepEqual(await windmills(), [9, 9]);
@@ -332,6 +425,7 @@ async function touchOpening(browser, url) {
     }
     assert.deepEqual(errors, []);
     await touchOpening(browser, urlGame);
+    await feedback(browser, urlGame);
     console.log('Browser smoke, fleet controls and touch opening passed');
   } finally {
     await browser.close();

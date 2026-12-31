@@ -180,7 +180,7 @@ async function run(browser, filename) {
     await checkPixels(p.locator('[data-act="gather:1"] img'));
     await click('gather:0');
     await capture('harvest');
-    for (const act of [...Array(5).fill('gather:0'), 'batch:plank', 'make:bench', 'make:stick',
+    for (const act of [...Array(5).fill('gather:0'), 'batch:plank', 'confirmBatch:plank', 'make:bench', 'make:stick',
                        ...Array(3).fill('gather:0'), 'make:plank', 'make:pick']) await click(act);
     assert.equal(await p.evaluate(() => s.made.pick), 1);
     // Isolated stock fixture, game production and recipe availability still use engine.js.

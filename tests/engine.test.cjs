@@ -34,7 +34,7 @@ test('all 128 pack subsets can complete the industrial route with independent se
 test('base automation sustains city construction after bootstrap with no further gathering', () => {
   const s = C.fresh('基础世界', [], 'bench', 123);
   const stats = simulate(C, s, opening);
-  assert.equal(stats.taps, 345);
+  assert.equal(stats.taps, 411);
   assert.equal(stats.seconds, 1284);
   const harvested = { ...s.gathered };
   // Reproduce the timings in the player guide with one-second polling and

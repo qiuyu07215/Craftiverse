@@ -83,10 +83,10 @@ const CV = (() => {
   };
   const stages = [
     ['荒野求生', 'bench', '按住林地，采满 2 根原木。合成两次木板，建造工作台。', 'wood'],
-    ['安家立业', 'villager', '在草甸收小麦，烤面包招募首位村民。在村庄里安排工作。', 'bench'],
-    ['石器时代', 'kiln', '制作木镐开放石场。挖出圆石，砌成熔炉。', 'pick'],
-    ['铁器工坊', 'shop', '用石镐采铁矿和煤炭，烧炼铁锭，组装工坊。', 'kiln'],
-    ['水力工场', 'wheel', '架设水轮供给应力，带动矿井、锯木厂和辊压机。', 'shop'],
+    ['安家立业', 'villager', '备好面包和木板招募村民。先做木镐，再做石斧和石镰能加快备料。', 'bench'],
+    ['石器时代', 'kiln', '木镐开放石场。先做石镐可将采石次数减半，再攒圆石砌熔炉。', 'pick'],
+    ['铁器工坊', 'shop', '用石镐开采矿脉，烧炼铁锭和石砖，备好木板建工坊。', 'kiln'],
+    ['水力工场', 'wheel', '河滩采沙烧玻璃，工坊制作齿轮。架设水轮后可驱动矿井和辊压机。', 'shop'],
     ['蒸汽时代', 'steam', '用辊压机把铁锭压成铁板。风车可叠加，蒸汽机需持续供应煤炭。', 'windmill'],
     ['电气时代', 'grid', '用铁镐采红石，烧玻璃、组装电路，接通电网。', 'steam'],
     ['机电转换', 'generator', '发电机把轴功转成 RF。检查生产线的应力和燃料。', 'grid'],
@@ -121,22 +121,22 @@ const CV = (() => {
   add('bench', '工作台', { plank: 6 }, '', '解锁工具与基础加工');
   item('stick', { plank: 2 }, 'bench', 4);
   add('pick', '木镐', { plank: 3, stick: 2 }, 'bench', '开放石场与河滩');
-  add('axe', '石斧', { stone: 3, stick: 2 }, 'pick', '一次砍完一组原木');
-  add('sickle', '石镰', { stone: 2, stick: 2 }, 'pick', '一次收完一丛作物');
+  add('axe', '石斧', { stone: 3, stick: 2 }, 'pick', '自动用于林地，每轮 3 击变 1 击，产量见本轮预览');
+  add('sickle', '石镰', { stone: 2, stick: 2 }, 'pick', '自动用于草甸和已开放的野菜坡，每轮 3 击变 1 击，产量见预览');
   add('stonePick', '石镐', { stone: 3, stick: 2 }, 'pick', '开放矿脉，采掘力提高至 2');
   item('bread', { grain: 3 }, 'bench', 1, '招募、远征或食用。手动产量翻倍 45 秒');
-  add('villager', '村民', { bread: 2, plank: 4 }, 'bench', '招募后先去伐木，可在「村庄」调派', 1, 'build', 12);
+  add('villager', '村民', { bread: 4, plank: 10 }, 'bench', '招募后先去伐木，可在「村庄」调派', 1, 'build', 12);
   add('hut', '村舍', { wood: 8, stone: 6, plank: 12 }, 'villager pick', '增加 2 个住处', 1, 'build', 5);
   machine('field', '麦田', { wood: 6, stone: 4 }, 'villager pick', 36, {}, { grain: 2 }, '村民开垦的农田');
-  add('kiln', '熔炉', { stone: 8 }, 'pick villager', '解锁烧炼');
+  add('kiln', '熔炉', { stone: 20 }, 'pick villager', '解锁烧炼');
   item('iron', { ore: 2, coal: 1 }, 'kiln', 2);
   item('glass', { sand: 2, coal: 1 }, 'kiln', 2);
   item('brick', { stone: 3, coal: 1 }, 'kiln', 3);
-  add('shop', '铁匠工坊', { iron: 6, plank: 12, stone: 8 }, 'kiln stonePick', '开放水力与铁制装备');
+  add('shop', '铁匠工坊', { iron: 16, plank: 24, brick: 12 }, 'kiln stonePick', '开放水力与铁制装备');
   add('ironPick', '铁镐', { iron: 3, stick: 2 }, 'shop', '开放红石峡谷，采掘力提高至 3');
   add('gemPick', '钻石镐', { gem: 4, stick: 2, gold: 2 }, 'grid', '采掘力提高至 6，适合深层与星界');
   item('gear', { iron: 2, plank: 2 }, 'shop', 2);
-  machine('wheel', '水轮', { plank: 12, stone: 6, gear: 1 }, 'shop', 1, {}, {});
+  machine('wheel', '水轮', { plank: 32, stone: 16, gear: 6, glass: 8 }, 'shop', 1, {}, {});
   machine('windmill', '风车', { plank: 24, grain: 8, gear: 3 }, 'wheel', 1, {}, {});
   machine('logger', '伐木场', { plank: 10, iron: 3 }, 'wheel', 24, {}, { wood: 2 });
   machine('quarry', '采石场', { stone: 12, gear: 2 }, 'wheel', 28, {}, { stone: 3, sand: 1 });
@@ -355,7 +355,7 @@ const CV = (() => {
     8,
     { cut: 3, grain: 2, coal: 1 },
     { soup: 2 },
-    '食用后全岛设备速度 +50%，持续 60 秒',
+    '食用后采集与加工设备速度 +50%，持续 60 秒，不加速发电和列车',
   );
   add('feast', '长桌宴席', { soup: 8, bread: 6 }, 'pot', '热餐效果结束时自动续餐，可关闭');
   group = 'calamity';

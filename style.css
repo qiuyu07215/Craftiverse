@@ -1020,6 +1020,36 @@ aside {
   gap: 3px;
   padding: 4px;
 }
+.stock.depleted, .stock.depleted b {
+  color: var(--soft);
+}
+.stock.depleted img {
+  opacity: .6;
+}
+.batchPicker {
+  margin: 10px 0;
+}
+#batchCount, #volume {
+  flex: 1;
+  min-width: 0;
+  width: 4em;
+  text-align: center;
+}
+#volume {
+  padding: 0;
+  accent-color: var(--mint);
+}
+#level {
+  min-width: 3em;
+  text-align: right;
+}
+#batchPreview .row {
+  margin: 5px 0;
+}
+#food button:disabled {
+  opacity: 1;
+  color: var(--mint);
+}
 .stock b {
   margin-left: auto;
   color: var(--gold);
@@ -1129,6 +1159,12 @@ dialog:has(.confetti) {
   }
 }
 @media (max-width: 660px) {
+  body > #toast {
+    top: 8px;
+    bottom: auto;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
   #sky {
     object-fit: cover;
   }

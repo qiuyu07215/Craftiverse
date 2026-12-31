@@ -1028,6 +1028,36 @@ aside {
   gap: 3px;
   padding: 4px;
 }
+.stock.depleted, .stock.depleted b {
+  color: var(--soft);
+}
+.stock.depleted img {
+  opacity: .6;
+}
+.batchPicker {
+  margin: 10px 0;
+}
+#batchCount, #volume {
+  flex: 1;
+  min-width: 0;
+  width: 4em;
+  text-align: center;
+}
+#volume {
+  padding: 0;
+  accent-color: var(--mint);
+}
+#level {
+  min-width: 3em;
+  text-align: right;
+}
+#batchPreview .row {
+  margin: 5px 0;
+}
+#food button:disabled {
+  opacity: 1;
+  color: var(--mint);
+}
 .stock b {
   margin-left: auto;
   color: var(--gold);
@@ -1137,6 +1167,12 @@ dialog:has(.confetti) {
   }
 }
 @media (max-width: 660px) {
+  body > #toast {
+    top: 8px;
+    bottom: auto;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
   #sky {
     object-fit: cover;
   }
@@ -1877,10 +1913,10 @@ const CV = (() => {
   };
   const stages = [
     ['荒野求生', 'bench', '按住林地，采满 2 根原木。合成两次木板，建造工作台。', 'wood'],
-    ['安家立业', 'villager', '在草甸收小麦，烤面包招募首位村民。在村庄里安排工作。', 'bench'],
-    ['石器时代', 'kiln', '制作木镐开放石场。挖出圆石，砌成熔炉。', 'pick'],
-    ['铁器工坊', 'shop', '用石镐采铁矿和煤炭，烧炼铁锭，组装工坊。', 'kiln'],
-    ['水力工场', 'wheel', '架设水轮供给应力，带动矿井、锯木厂和辊压机。', 'shop'],
+    ['安家立业', 'villager', '备好面包和木板招募村民。先做木镐，再做石斧和石镰能加快备料。', 'bench'],
+    ['石器时代', 'kiln', '木镐开放石场。先做石镐可将采石次数减半，再攒圆石砌熔炉。', 'pick'],
+    ['铁器工坊', 'shop', '用石镐开采矿脉，烧炼铁锭和石砖，备好木板建工坊。', 'kiln'],
+    ['水力工场', 'wheel', '河滩采沙烧玻璃，工坊制作齿轮。架设水轮后可驱动矿井和辊压机。', 'shop'],
     ['蒸汽时代', 'steam', '用辊压机把铁锭压成铁板。风车可叠加，蒸汽机需持续供应煤炭。', 'windmill'],
     ['电气时代', 'grid', '用铁镐采红石，烧玻璃、组装电路，接通电网。', 'steam'],
     ['机电转换', 'generator', '发电机把轴功转成 RF。检查生产线的应力和燃料。', 'grid'],
@@ -1915,22 +1951,22 @@ const CV = (() => {
   add('bench', '工作台', { plank: 6 }, '', '解锁工具与基础加工');
   item('stick', { plank: 2 }, 'bench', 4);
   add('pick', '木镐', { plank: 3, stick: 2 }, 'bench', '开放石场与河滩');
-  add('axe', '石斧', { stone: 3, stick: 2 }, 'pick', '一次砍完一组原木');
-  add('sickle', '石镰', { stone: 2, stick: 2 }, 'pick', '一次收完一丛作物');
+  add('axe', '石斧', { stone: 3, stick: 2 }, 'pick', '自动用于林地，每轮 3 击变 1 击，产量见本轮预览');
+  add('sickle', '石镰', { stone: 2, stick: 2 }, 'pick', '自动用于草甸和已开放的野菜坡，每轮 3 击变 1 击，产量见预览');
   add('stonePick', '石镐', { stone: 3, stick: 2 }, 'pick', '开放矿脉，采掘力提高至 2');
   item('bread', { grain: 3 }, 'bench', 1, '招募、远征或食用。手动产量翻倍 45 秒');
-  add('villager', '村民', { bread: 2, plank: 4 }, 'bench', '招募后先去伐木，可在「村庄」调派', 1, 'build', 12);
+  add('villager', '村民', { bread: 4, plank: 10 }, 'bench', '招募后先去伐木，可在「村庄」调派', 1, 'build', 12);
   add('hut', '村舍', { wood: 8, stone: 6, plank: 12 }, 'villager pick', '增加 2 个住处', 1, 'build', 5);
   machine('field', '麦田', { wood: 6, stone: 4 }, 'villager pick', 36, {}, { grain: 2 }, '村民开垦的农田');
-  add('kiln', '熔炉', { stone: 8 }, 'pick villager', '解锁烧炼');
+  add('kiln', '熔炉', { stone: 20 }, 'pick villager', '解锁烧炼');
   item('iron', { ore: 2, coal: 1 }, 'kiln', 2);
   item('glass', { sand: 2, coal: 1 }, 'kiln', 2);
   item('brick', { stone: 3, coal: 1 }, 'kiln', 3);
-  add('shop', '铁匠工坊', { iron: 6, plank: 12, stone: 8 }, 'kiln stonePick', '开放水力与铁制装备');
+  add('shop', '铁匠工坊', { iron: 16, plank: 24, brick: 12 }, 'kiln stonePick', '开放水力与铁制装备');
   add('ironPick', '铁镐', { iron: 3, stick: 2 }, 'shop', '开放红石峡谷，采掘力提高至 3');
   add('gemPick', '钻石镐', { gem: 4, stick: 2, gold: 2 }, 'grid', '采掘力提高至 6，适合深层与星界');
   item('gear', { iron: 2, plank: 2 }, 'shop', 2);
-  machine('wheel', '水轮', { plank: 12, stone: 6, gear: 1 }, 'shop', 1, {}, {});
+  machine('wheel', '水轮', { plank: 32, stone: 16, gear: 6, glass: 8 }, 'shop', 1, {}, {});
   machine('windmill', '风车', { plank: 24, grain: 8, gear: 3 }, 'wheel', 1, {}, {});
   machine('logger', '伐木场', { plank: 10, iron: 3 }, 'wheel', 24, {}, { wood: 2 });
   machine('quarry', '采石场', { stone: 12, gear: 2 }, 'wheel', 28, {}, { stone: 3, sand: 1 });
@@ -2149,7 +2185,7 @@ const CV = (() => {
     8,
     { cut: 3, grain: 2, coal: 1 },
     { soup: 2 },
-    '食用后全岛设备速度 +50%，持续 60 秒',
+    '食用后采集与加工设备速度 +50%，持续 60 秒，不加速发电和列车',
   );
   add('feast', '长桌宴席', { soup: 8, bread: 6 }, 'pot', '热餐效果结束时自动续餐，可关闭');
   group = 'calamity';
@@ -4044,14 +4080,14 @@ let page = 'home',
   pack = '',
   view = 'craft',
   target = '',
-  settings = { sound: true, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches, offline: true },
+  settings = { sound: true, volume: 75, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches, offline: true },
   muteStorage = false;
 let last = 0,
   acc = 0,
   holding = null,
   timer,
   toastTimer,
-  ctx,
+  ctx, master, noise,
   fight = null,
   phase = 0,
   origin = 0,
@@ -4085,20 +4121,48 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2800);
 }
-function ping(freq = 460) {
-  if (!settings.sound || !window.AudioContext) return;
+// Short synthesized effects keep both offline entry points self-contained.
+function ping(freq = 460, kind = 'click') {
+  if (!settings.sound || !settings.volume || !window.AudioContext) return;
   try {
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') ctx.resume();
-    const osc = ctx.createOscillator(),
-      vol = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = freq;
-    vol.gain.setValueAtTime(0.08, ctx.currentTime);
-    vol.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.115);
-    osc.connect(vol).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.12);
+    if (!ctx) {
+      ctx = new AudioContext();
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+      noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.1), ctx.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended' && !ctx.startRendering) ctx.resume();
+    const now = ctx.currentTime;
+    master.gain.value = settings.volume / 100;
+    function hit(hz, end, duration, gain, delay = 0, wave = 'triangle') {
+      const t = now + delay, env = ctx.createGain();
+      const src = hz ? ctx.createOscillator() : ctx.createBufferSource();
+      if (hz) {
+        src.type = wave;
+        src.frequency.setValueAtTime(hz, t);
+        src.frequency.exponentialRampToValueAtTime(end, t + duration);
+      } else src.buffer = noise;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(gain, t + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      src.connect(env).connect(master);
+      src.start(t);
+      src.stop(t + duration);
+    }
+    if (kind === 'stage') {
+      hit(230, 100, 0.25, 0.28);
+      hit(835, 820, 0.68, 0.29, 0.06, 'sine');
+      hit(1675, 1640, 0.45, 0.12, 0.06, 'sine');
+    } else if (kind === 'craft') {
+      hit(320, 115, 0.15, 0.34);
+      hit(1060, 940, 0.28, 0.2, 0.075, 'sine');
+    } else if (kind === 'strike' || kind === 'drop') {
+      hit(0, 0, 0.075, 0.09);
+      hit(freq, freq * 0.45, 0.14, 0.31);
+      if (kind === 'drop') hit(580, 900, 0.2, 0.19, 0.035, 'sine');
+    } else hit(freq * 1.25, freq * 0.7, 0.14, 0.21);
   } catch {}
 }
 function modal(body, wide = false) {
@@ -4129,6 +4193,7 @@ function box(t, body, foot = btn('close', '完成', 'green')) {
 function read() {
   try {
     settings = { ...settings, ...JSON.parse(localStorage.getItem(optKey) || '{}') };
+    if (!Number.isInteger(settings.volume) || settings.volume < 0 || settings.volume > 100) settings.volume = 75;
     let data = JSON.parse(localStorage.getItem(key) || '[]');
     worlds = data.map(CV.load);
     if (new Set(worlds.map((w) => w.id)).size !== worlds.length) throw Error('重复世界');
@@ -4164,7 +4229,7 @@ function home() {
  ${btn('worlds', '<i class="play"></i>开始游戏', 'green primary')}
  ${btn('catalog', icon('bench') + '拓展包图鉴', 'slate primary')}
  <div class="split">${btn('art', icon('grass') + '资源包', 'slate')}${btn('options', '⚙　设置', 'slate')}</div></div></div>
- <footer><span>Craftiverse　v0.2.0</span>${btn('about', '关于与声明　↗', 'link')}</footer>`;
+ <footer><span>Craftiverse　v0.2.1</span>${btn('about', '关于与声明　↗', 'link')}</footer>`;
   logo($('logo'));
 }
 function shell(t, sub, body, foot, cls = '') {
@@ -4321,6 +4386,34 @@ function costs(o) {
 function batchSize(r) {
   return Math.max(0, Math.min(r.type === 'machine' ? 8 : 64, CV.craftable(s, r)));
 }
+function batchDialog(id) {
+  const r = byId[id], max = batchSize(r);
+  if (max < 2) return;
+  modal(box('批量' + (r.type === 'machine' ? '建造' : '合成') + ' · ' + names[id],
+    '<label for="batchCount">次数（1 至 ' + max + '）</label>' +
+    '<div class="row batchPicker">' + btn('adjust:-1', '−', '', false, 'aria-label="减少一次"') +
+    '<input id="batchCount" type="number" inputmode="numeric" min="1" step="1" required max="' + max +
+    '" value="2" data-recipe="' + id + '">' + btn('adjust:1', '+', '', false, 'aria-label="增加一次"') +
+    btn('adjust:max', '最多 ' + max, 'flat') + '</div><div id="batchPreview" aria-live="polite"></div>',
+    btn('close', '取消') + btn('confirmBatch:' + id, '确认', 'green')));
+  previewBatch();
+}
+function previewBatch() {
+  const field = $('batchCount'), r = byId[field.dataset.recipe], n = field.valueAsNumber;
+  const available = Math.min(+field.max, batchSize(r));
+  const valid = field.validity.valid && n <= available;
+  dlg.querySelector('[data-act="adjust:max"]').textContent = '最多 ' + available;
+  dlg.querySelector('[data-act="adjust:max"]').disabled = !available;
+  dlg.querySelector('[data-act^="confirmBatch:"]').disabled = !valid;
+  const costs = Object.entries(r.cost);
+  put('batchPreview', valid ?
+    '<h3>获得 ' + names[r.out || r.id] + ' ×' + n * r.n + '</h3>' +
+    costs.map(([id, cost]) => '<div class="row"><span class="grow">' + names[id] +
+      ' −' + cost * n + '</span>剩余 ' + (count(s, id) - cost * n) + '</div>').join('') +
+    (costs.some(([id, cost]) => count(s, id) === cost * n) ? '<p class="warn">将用完部分材料</p>' : '') :
+    available ? '<p class="warn">请输入 1 至 ' + available + ' 的整数。</p>' :
+      '<p class="warn">当前材料不足，请补充后再试。</p>');
+}
 function machineDesc(r) {
   const { input, output, period } = CV.line(s, r);
   const cost = Object.keys(input).length ? list(input) + ' → ' : '';
@@ -4350,21 +4443,25 @@ function recipe(r) {
   const buttons = done ? '<em>✓ 完成</em>' : !open ? '<em>未解锁</em>' :
     btn('make:' + id, action, can ? 'green' : '', !can) +
     (type === 'item' || (type === 'machine' && batch > 1)
-      ? btn('batch:' + id, '×' + Math.max(1, batch), 'batch', batch < 2, 'aria-label="批量' + action + names[id] + ' ' + batch + ' 次"') : '');
+      ? btn('batch:' + id, '批量', 'batch', batch < 2, 'aria-label="批量' + action + names[id] + '，最多 ' + batch + ' 次"') : '');
   return `<article data-id="${id}" class="recipe ${done ? 'done' : !open ? 'locked' : can ? 'ready' : ''}"><div class="row">${icon(id, 'lg')}<div class="grow"><b>${names[id]}${n > 1 ? ' ×' + n : ''}</b> ${quantity}
  ${info ? '<small>' + info + '</small>' : ''}</div>${buttons}</div>
  ${done ? '' : '<div class="costs">' + costs(cost) + '</div>'}${!open ? '<small class="warn">需要 ' + lack.join(' ') + '</small>' : ''}</article>`;
 }
 function checklist() {
+  if (stage(s) === 3)
+    return '<div class="trail"><b>✓ 新手指引完成 · 熔炉已建成</b>' +
+      '<p>接下来按阶段目标推进。点「目标」定位配方，点材料查看来源。</p>' +
+      btn('locate:shop', '查看铁匠工坊 ›', 'flat') + btn('guide', '完整路线 ›', 'link') + '</div>';
   const steps = [
     ['wood', '采集 2 个原木', count(s, 'wood') * 4 + count(s, 'plank') >= 6],
     ['plank', '合成 2 次木板', count(s, 'plank') >= 6],
     ['bench', '建造工作台', has(s, 'bench')],
-    ['bread', '采小麦，烤 2 个面包', count(s, 'bread') >= 2 || has(s, 'villager')],
-    ['villager', '招募村民，派往伐木或农耕', has(s, 'villager')],
+    ['bread', '采小麦，烤 ' + byId.villager.cost.bread + ' 个面包', count(s, 'bread') >= byId.villager.cost.bread || has(s, 'villager')],
+    ['villager', '备 ' + byId.villager.cost.plank + ' 块木板，招募村民', has(s, 'villager')],
     ['stick', '用木板制作木棍', count(s, 'stick') >= 2 || has(s, 'pick')],
     ['pick', '制作木镐，开放石场', has(s, 'pick')],
-    ['kiln', '用 8 个圆石砌成熔炉', has(s, 'kiln')],
+    ['kiln', '用 ' + byId.kiln.cost.stone + ' 个圆石砌成熔炉', has(s, 'kiln')],
   ];
   if (has(s, 'bench')) steps.splice(0, 3);
   const todo = steps.findIndex((a) => !a[2]);
@@ -4403,6 +4500,7 @@ function baseRecipes() {
     filt.sort((a, b) => priority(a) - priority(b));
   }
   return (
+    (filter === 'all' && goal === 'shop' ? checklist() : '') +
     filt.map(recipe).join('') + (filter === 'all' && stage(s) < 3 ? checklist() : '') ||
     '<p class="hint">当前没有符合条件的配方。切换到「图鉴」查看前置条件。</p>'
   );
@@ -4451,7 +4549,7 @@ function village() {
   }).join('');
   return '<div class="control settlement"><img class="scene" alt="村庄与麦田" src="' + Landscape.panorama('village') + '">' +
     title('村庄分工', '住处 ' + n + ' / ' + CV.beds(s) + '　待命 ' + free) +
-    '<small>面包只在招募时消耗。先点「−」撤回工人，再点「＋」调派。换岗保留各工种进度。</small></div>' +
+    '<small>村民工作不消耗面包。先点「−」撤回工人，再点「＋」调派。换岗保留各工种进度。</small></div>' +
     (n ? jobs : '') + recipe(byId.villager) + recipe(byId.hut) + recipe(byId.field) + (!n ? jobs : '');
 }
 function shaftPanel() {
@@ -4734,7 +4832,7 @@ function gatherRow([label, id, req, pool, mod], j) {
   const tip = note + '可能获得 ' + Object.keys(pool).map((k) => names[k]).join('、');
   return btn('gather:' + j,
     icon(first, 'lg') + '<span class="grow"><b>' + label + '</b>' +
-    (current ? '<em>' + (current.tool ? names[current.tool] : '徒手') + ' · ' + current.left + ' 次</em>' : '') +
+    (current ? '<em>' + (current.tool ? names[current.tool] : '徒手') + ' · ' + current.left + ' 击</em>' : '') +
     '<small>' + details + '</small></span><span class="balance">' + (current ? amount(count(s, first)) : '◇') +
     '</span>' + gauge, 'area row a' + j, !current, 'title="' + tip + '"');
 }
@@ -4764,19 +4862,15 @@ function render() {
   put(
     'food',
     ['bread', ...(s.mods.includes('farm') ? ['soup'] : [])]
-      .map((id) =>
-        btn(
-          'eat:' + id,
-          icon(id) +
-            names[id] +
-            ' ×' +
-            count(s, id) +
-            '　' +
-            (s.buff[id] ? Math.ceil(s.buff[id]) + 's' : id === 'bread' ? '采集 ×2' : '生产 +50%'),
-          'flat',
-          !!s.buff[id] || !count(s, id),
-        ),
-      )
+      .map((id) => {
+        const left = Math.ceil(s.buff[id]), stock = count(s, id);
+        const effect = id === 'bread' ? '手动采集产量 ×2' : '采集与加工速度 +50%';
+        const action = left ? '生效中' : stock ? '食用 1 个' : id === 'bread' ? '去合成 ›' : '查看厨锅 ›';
+        return btn(stock || left ? 'eat:' + id : 'locate:' + (id === 'bread' ? id : 'pot'),
+          icon(id) + '<span>' + names[id] + ' ×' + stock + '　' + action +
+          '<small>' + effect + ' · ' + (left ? '剩余 ' + left : id === 'bread' ? 45 : 60) + ' 秒</small></span>',
+          'flat', !!left);
+      })
       .join(''),
   );
   put(
@@ -4838,7 +4932,7 @@ function render() {
   );
   const items = Object.keys({ ...s.bag, ...s.reserve }).filter(
     (k) =>
-      (s.bag[k] > 0 || s.reserve[k]) &&
+      (Object.hasOwn(s.bag, k) || s.reserve[k]) &&
       (names[k].includes(search) || k.toLowerCase().includes(search.toLowerCase())),
   );
   put(
@@ -4854,7 +4948,7 @@ function render() {
             '</span><b>' +
             amount(count(s, k)) +
             '</b>',
-          'stock',
+          count(s, k) ? 'stock' : 'stock depleted',
         ),
       )
       .join('') || '<p class="hint">' + (search ? '没有匹配的物品' : '按住林地，进度满后收获第一组原木。') + '</p>',
@@ -4996,7 +5090,9 @@ function options() {
             btn('opt:' + k, settings[k] ? '开启' : '关闭', settings[k] ? 'green' : '') +
             '</div>',
         )
-        .join('') + '<p>设置对所有世界生效。建议定期导出存档，浏览器清理站点数据后无法找回本地进度。</p>',
+        .join('') + '<label class="row option">音量 <input type="range" min="0" max="100" id="volume" value="' +
+          settings.volume + '" ' + (settings.sound ? '' : 'disabled') + '><output id="level">' +
+          settings.volume + '%</output></label><p>设置对所有世界生效。建议定期导出存档，浏览器清理站点数据后无法找回本地进度。</p>',
     ),
   );
 }
@@ -5008,7 +5104,7 @@ function about() {
  <p>本项目并非 Minecraft 官方产品，未获得 Mojang Studios 或 Microsoft 的认可，与其不存在官方关联。</p>
  <p>所有第三方名称、商标及素材的权利归其各自权利人所有。项目开源许可证仅适用于其明确覆盖的内容，不代表对第三方知识产权的授权。</p>
  <p>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
- <small>v0.2.0 · MIT · 内置原创像素素材，拓展机制为本作简化改编。</small>`,
+ <small>v0.2.1 · MIT · 内置原创像素素材，拓展机制为本作简化改编。</small>`,
     ),
   );
 }
@@ -5280,11 +5376,12 @@ function collect(j) {
   if (!CV.siteOpen(s, j)) return;
   const y = CV.gather(s, j);
   render();
+  const impact = areas[j][6] === 'axe' ? 245 : areas[j][6] === 'sickle' ? 510 : 365;
   if (!Object.keys(y).length) {
-    ping(175 + CV.harvest(s, j).done * 12);
+    ping(impact + CV.harvest(s, j).done * 12, 'strike');
     return;
   }
-  ping(360 + j * 29);
+  ping(impact, 'drop');
   const b = $('areas').querySelector('[data-act="gather:' + j + '"]');
   if (b && settings.animate) {
     const p = b.getBoundingClientRect(),
@@ -5316,6 +5413,12 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
   window.addEventListener(ev, stopHold, true);
 window.addEventListener('blur', stopHold);
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'volume') {
+    settings.volume = e.target.valueAsNumber;
+    $('level').textContent = settings.volume + '%';
+    if (master) master.gain.value = settings.volume / 100;
+  }
+  if (e.target.id === 'batchCount') previewBatch();
   if (e.target.id === 'worldname') draft = e.target.value;
   if (e.target.id === 'recipeSearch') {
     craftSearch = e.target.value;
@@ -5327,10 +5430,18 @@ document.addEventListener('input', (e) => {
     render();
   }
 });
+document.addEventListener('change', (e) => {
+  if (e.target.id !== 'volume') return;
+  try { localStorage.setItem(optKey, JSON.stringify(settings)); } catch { toast('音量仅本次有效'); }
+  ping(780, 'craft');
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing) {
     // Closing a dialog restores focus to its launcher. Don't also click it.
-    if (e.target.id === 'unitCount') {
+    if (e.target.id === 'batchCount') {
+      e.preventDefault();
+      dlg.querySelector('[data-act^="confirmBatch:"]').click();
+    } else if (e.target.id === 'unitCount') {
       e.preventDefault();
       dlg.querySelector('[data-act^="confirmUnits:"]').click();
     } else if (e.target.id === 'worldname' || e.target.id === 'rename') {
@@ -5348,7 +5459,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-act]');
   if (!b || b.disabled) return;
   if (b.dataset.act.startsWith('gather:') && e.detail) return;
-  if (!b.dataset.act.startsWith('gather:')) ping();
+  if (!/^(gather|make|confirmBatch):|^opt:sound$/.test(b.dataset.act)) ping();
   dispatch(b.dataset.act);
 });
 function dispatch(action) {
@@ -5462,6 +5573,10 @@ function dispatch(action) {
       break;
     case 'opt':
       settings[k] = !settings[k];
+      if (k === 'sound') {
+        if (settings.sound) ping(780, 'craft');
+        else if (master) master.gain.value = 0;
+      }
       try {
         localStorage.setItem(optKey, JSON.stringify(settings));
       } catch {
@@ -5584,16 +5699,31 @@ function dispatch(action) {
     case 'eat':
       CV.eat(s, k);
       break;
+    case 'batch':
+      batchDialog(k);
+      return;
+    case 'adjust': {
+      const field = $('batchCount');
+      const max = Math.min(+field.max, batchSize(byId[field.dataset.recipe]));
+      field.value = k === 'max' ? max :
+        Math.max(1, Math.min(max, (field.valueAsNumber || 0) + Number(k)));
+      previewBatch();
+      return;
+    }
     case 'make':
-    case 'batch': {
-      const before = stage(s),
-        r = byId[k],
-        n = a === 'batch' ? batchSize(r) : 1;
+    case 'confirmBatch': {
+      const before = stage(s), r = byId[k], field = a === 'confirmBatch' && $('batchCount');
+      if (a === 'confirmBatch' && (!field || !dlg.open || field.dataset.recipe !== k ||
+          !field.reportValidity() || field.valueAsNumber > batchSize(r))) return;
+      const n = field ? field.valueAsNumber : 1;
       if (CV.make(s, k, n)) {
+        if (field) close();
+        ping(780, before !== stage(s) ? 'stage' : 'craft');
         if (k === 'city') celebrate();
         else if (before !== stage(s)) {
-          ping(780);
-          toast('◆ 进入新阶段 · ' + stages[stage(s)][0]);
+          const next = stage(s);
+          const milestone = k === 'kiln' ? '新手指引完成' : k === 'villager' ? '首位村民到来' : names[k] + '建成';
+          toast('✓ ' + milestone + ' · ' + String(next + 1).padStart(2, '0') + ' ' + stages[next][0]);
         } else toast((k === 'villager' ? '已招募 ' : r.type === 'item' ? '获得 ' : '已建成 ') + names[r.out || k] + ' ×' + n * r.n);
         save();
       }
@@ -5741,7 +5871,10 @@ function update() {
     if (travelling && s.trip?.left === 0 && !document.hidden)
       toast('远征队已抵达' + CV.regions[s.trip.key].name + ' · 前往探索');
     acc %= 250;
-    if (!document.hidden) render();
+    if (!document.hidden) {
+      render();
+      if (dlg.open && $('batchCount')) previewBatch();
+    }
   }
   if (now - savedAt >= 5000) save();
 }
