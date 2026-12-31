@@ -2,7 +2,11 @@
 
 一款离线可玩的中文像素风放置游戏。从林地里的一根原木开始，招募村民，架设水轮和风车，给蒸汽机添煤，接通电网，再用铁路运来的铜锭加工精密转子。建成云上之城后，可以继续扩产和远征。全程单人，无账号、广告或联网依赖。
 
-**[打开本版单文件游戏](Craftiverse.html)**（v0.2.0）。保存后双击 `Craftiverse.html`，建议使用 Chrome 或 Edge。文件含完整游戏，可单独复制。开发时可打开 [index.html](index.html)，它使用同目录的源码。另有 [GitHub 已发布版本](https://github.com/qiuyu07215/Craftiverse/releases/latest/download/Craftiverse.html)，发布进度可能与当前工作区不同。
+**[在线游玩](https://qiuyu07215.github.io/Craftiverse/)** · **[下载离线版](https://github.com/qiuyu07215/Craftiverse/releases/latest/download/Craftiverse.html)** · [v0.2.0 更新说明](https://github.com/qiuyu07215/Craftiverse/releases/tag/v0.2.0)
+
+在线版随主分支更新。离线版只需下载一个 `Craftiverse.html`，用 Chrome 或 Edge 打开即可。两种入口的存档不会自动同步，切换前请先导出 JSON，再到新入口导入。
+
+v0.2.0 加入村民分工、机械传动与电网。建成云上之城后，还可以调度列车、探索群岛，挑战两位首领。老玩家可查看[存档与备份](#存档与备份)了解迁移后需要重新启动的设备。
 
 ![Craftiverse 主菜单](docs/title.png)
 
