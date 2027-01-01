@@ -83,32 +83,29 @@ const { journey, opening } = require('./journey.cjs');
         el.click();
       }
     });
+    await p.addScriptTag({ content: 'window.choose = ' + require('./strategy.cjs').choose.toString() });
     const fight = async (key) => {
       await click('engage:' + key);
       for (let i = 0; i < 50; i++) {
-        const action = await p.evaluate(() => {
-          if (!s.battle) return null;
-          const incoming = CV.intent(s).damage;
-          if (incoming >= 12) return 'guard';
-          if (s.battle.hp <= 23 && s.battle.heals && incoming < 6) return 'heal';
-          return s.battle.focus >= 2 ? 'smash' : 'attack';
-        });
+        const action = await p.evaluate(() => window.choose(CV, s));
         if (!action) break;
-        await click('act:' + action);
+        await click(action);
         if (i === 3 && key === 'gale') {
           const state = await p.evaluate(() => s.battle);
-          assert.equal(state.ward, 1);
+          assert.ok(state.hand && state.draw);
           await click('pause');
           await click('quit');
           await p.reload();
           await click('worlds');
           await click('enter');
           assert.deepEqual(await p.evaluate(() => s.battle), state);
+          await p.addScriptTag({ content: 'window.choose = ' + require('./strategy.cjs').choose.toString() });
           assert.ok(await p.locator('.encounter').isVisible());
         }
       }
       assert.equal(await p.locator('dialog h2').textContent(), '战斗胜利');
       await click('close');
+      if (await p.evaluate(() => !!s.reward)) await click('reward:skip');
     };
     await click('tab:explore');
     for (const [zone, guardian, boss, seconds] of [

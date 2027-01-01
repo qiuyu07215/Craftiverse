@@ -932,7 +932,6 @@ nav button.on {
 .intent b {
   color: #ffc286;
 }
-.moves,
 .vitals {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -942,8 +941,75 @@ nav button.on {
 .vitals .heading {
   gap: 3px;
 }
-.moves button {
-  min-height: 42px;
+.turnBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.turnBar > :last-child { margin-left: auto; }
+.turnBar > b { color: var(--gold); font-size: 16px; }
+.cardRow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0;
+}
+.cardRow.choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.handCard {
+  flex-direction: column;
+  justify-content: start;
+  position: relative;
+  min-height: 116px;
+  padding: 8px 3px;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  border-top: 3px solid var(--accent);
+  background: var(--surface);
+}
+.handCard.attack { --accent: #ffaf7b; --surface: #673f39; }
+.handCard.defend { --accent: #91d4f2; --surface: #254d69; }
+.handCard.skill { --accent: #a2e3ad; --surface: #2c534b; }
+.handCard.curse { --accent: #ddb6ff; --surface: #503555; }
+.handCard:disabled { color: #b7c6d5; border-top-color: var(--accent); }
+.handCard.curse:disabled { background: var(--surface); color: #f5dbff; }
+.handCard b { font-size: 14px; }
+.handCard .price {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  background: #142334;
+  color: var(--gold);
+  padding: 0 4px;
+  border: 1px solid #887957;
+  font-size: 14px;
+}
+.encounter .scene, .travel .scene { aspect-ratio: auto; height: auto; }
+.encounter .intent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.intent > * { white-space: nowrap; }
+.intent strong { color: var(--mint); }
+.intent strong.wound { color: var(--gold); }
+.intent strong.fatal { color: #ff937f; }
+@media (max-height: 640px) and (max-width: 540px) {
+  .encounter .scene { display: none; }
+  .encounter .turnBar { gap: 3px 7px; }
+  .encounter .turnBar button { padding: 4px; }
+}
+@media (max-width: 360px) {
+  .encounter .turnBar { font-size: 12px; }
+  .encounter .turnBar > b { font-size: 13px; }
+  .encounter .turnBar button { padding-inline: 4px; }
+}
+.encounter .intent, .encounter .vitals { margin: 7px 0; }
+@media (max-width: 540px) {
+  .cardRow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .handCard { min-height: 95px; padding: 4px 3px; }
+  .encounter .intent { padding: 5px; }
 }
 .encounter .combatLog {
   color: var(--gold);
@@ -1063,24 +1129,17 @@ aside {
   margin-bottom: 9px;
   border: 2px solid var(--ink);
 }
-#result {
-  color: var(--gold);
-  font-size: 13px;
-  text-align: center;
+.overload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
-.meter {
-  margin: 18px 5px;
-  height: 23px;
-  background: linear-gradient(90deg, #703f47 34%, #5ca150 34% 66%, #703f47 66%);
-  position: relative;
-}
-#cursor {
-  position: absolute;
-  width: 5px;
-  top: -5px;
-  height: 33px;
-  background: white;
-}
+.overload button { flex-shrink: 0; background: #793d32; }
+.overload small { margin: 0; }
+.rage:enabled { color: #fff1be; background: #a44229; border-color: #ffbe69; }
 .full {
   width: 100%;
 }

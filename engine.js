@@ -6,7 +6,7 @@ const CV = (() => {
     mek: ['通用机械', '精炼', 'oxygen', '电气化后开采锇矿，接入全岛电网。风力发电、电解制氧，从两倍富集升级至四倍处理线。'],
     thermal: ['热力系列', '能源', 'cell', '燃煤发电，用 RF 驱动磨粉机与红石炉，升级增幅组件。'],
     farm: ['农夫乐事', '农业', 'pot', '堆肥熟化、种植蔬菜、切配炖煮，用热餐加快全岛生产。'],
-    calamity: ['灾厄', '挑战', 'sigil', '合成召唤物，挑战三位首领，抓住时机积攒怒气，收集遗物。'],
+    calamity: ['灾厄', '挑战', 'sigil', '合成召唤物，挑战三位首领，打出攻击牌积攒怒气，收集遗物。'],
     ice: ['冰与火之歌', '驯养', 'fireEgg', '探索龙巢，选择孵化环境，饲养冰火双龙，让龙息点燃锻炉。'],
   };
   const names = {
@@ -181,10 +181,10 @@ const CV = (() => {
     'beacon',
     '完成主线，开启自由建造',
   );
-  add('sword', '铁剑', { iron: 4, stick: 2 }, 'shop', '远征攻击力从 3 提升到 6');
-  add('shield', '鸢盾', { iron: 4, plank: 8 }, 'shop', '生命上限 +10，格挡可完全抵伤');
-  add('blade', '风暴长刃', { gem: 5, copper: 4, sheet: 3 }, 'sword train', '远征攻击力提升到 9');
-  add('observatory', '群星观测台', { chime: 1, plume: 1, rotor: 4, glass: 18 }, 'portal', '远征与列车耗时减半，村民效率翻倍');
+  add('sword', '铁剑', { iron: 4, stick: 2 }, 'shop', '攻击牌伤害 +2');
+  add('shield', '鸢盾', { iron: 4, plank: 8 }, 'shop', '生命上限 +10，开场获得 10 格挡');
+  add('blade', '风暴长刃', { gem: 5, copper: 4, sheet: 3 }, 'sword train', '攻击牌伤害加成提升至 +4');
+  add('observatory', '群星观测台', { chime: 1, plume: 1, rotor: 4, glass: 18 }, 'portal', '远征与列车耗时减半，村民效率翻倍，首回合能量 +1');
   group = 'create';
   machine(
     'crush',
@@ -362,7 +362,7 @@ const CV = (() => {
   item('sigil', { fang: 2, iron: 2 }, 'shop');
   add('tide', '潮汐护符', { pearl: 1, glass: 4 }, 'shop', '挑战第二位首领，提升怒气增幅');
   add('astral', '星辉祭坛', { eye: 1, gem: 4 }, 'grid tide', '开启最终挑战');
-  add('relic', '灾厄圣物', { heart: 1, gold: 6 }, 'astral', '所有手动采集产量 ×3');
+  add('relic', '灾厄圣物', { heart: 1, gold: 6 }, 'astral', '开场多抽 1，怒气上限 +2，释放伤害 +6，村民效率 +50%');
   group = 'ice';
   add('nest', '龙巢营地', { iron: 6, bread: 2 }, 'shop', '开放龙巢探索');
   add('hatch', '孵化室', { scale: 3, brick: 6, glass: 4 }, 'nest', '选择环境孵化龙蛋');
@@ -394,11 +394,6 @@ const CV = (() => {
   area('青岩矿层', 'osmium', 'grid', 10, 'pick', [{ osmium: 1 }, { osmium: 3 }, { osmium: 2, ore: 1 }], 'mek');
   area('锡砂河口', 'tin', 'ironPick', 8, 'pick', [{ tin: 2 }, { tin: 1, sand: 2 }, { tin: 3 }], 'thermal');
   area('野菜坡', 'veg', 'bench', 3, 'sickle', [{ veg: 2 }, { veg: 1, grain: 1 }, { veg: 1, compost: 1 }], 'farm');
-  const bosses = [
-    ['荒漠灾虫', 'sigil', 'pearl', 16],
-    ['星辉巨像', 'tide', 'eye', 24],
-    ['熔岩领主', 'astral', 'heart', 31],
-  ];
   const node = typeof module !== 'undefined';
   const industry = (node ? require('./industry') : createIndustry)({ byId, names, has, count, available, change });
   const exploration = (node ? require('./exploration') : createExploration)({ has, count, change, afford });
@@ -479,6 +474,7 @@ const CV = (() => {
     if (r.type === 'item') change(s, { [r.out || id]: r.n }, n);
     else {
       s.made[id] = (s.made[id] || 0) + n;
+      if (Object.hasOwn(exploration.relics, id)) exploration.syncRelics(s);
       if (id === 'villager') industry.assign(s, 'lumber', n);
     }
     return true;
@@ -502,7 +498,7 @@ const CV = (() => {
     }
     const y = { ...group[n % deck.length] };
     if (i === 9) y[s.eggs % 2 ? 'iceEgg' : 'fireEgg'] = 1;
-    const m = (s.buff.bread > 0 ? 2 : 1) * (has(s, 'relic') ? 3 : 1);
+    const m = (s.buff.bread > 0 ? 2 : 1);
     for (const k in y) y[k] *= m;
     return y;
   }
@@ -728,30 +724,6 @@ const CV = (() => {
       .filter((a) => a[1])
       .sort((a, b) => a[1] - b[1]);
   }
-  function startBoss(s) {
-    const b = bosses[s.wins];
-    if (!b || !s.mods.includes('calamity') || !(s.wins ? has(s, b[1]) : count(s, b[1]))) return null;
-    return { hp: b[3], rage: 0, turns: 10 };
-  }
-  function strike(s, f, pos) {
-    if (!f || f.turns <= 0 || !bosses[s.wins]) return;
-    const hit = Math.abs(pos - 0.5) < 0.16;
-    f.hp -= hit ? 3 : 1;
-    f.rage += hit ? 2 : 1;
-    f.turns--;
-    if (f.rage >= 5) {
-      f.rage = 0;
-      f.hp -= has(s, 'tide') ? 4 : 2;
-    }
-    if (f.hp <= 0) {
-      change(s, { [bosses[s.wins][2]]: 1 });
-      if (!s.wins) s.bag.sigil--;
-      s.wins++;
-      f.turns = 0;
-      return 'win';
-    }
-    return !f.turns ? 'lose' : hit ? 'hit' : 'miss';
-  }
   // v0.1 worlds used no shaft for base machines and no power for drills.
   // Backfill only prerequisites already crossed, without charging the player
   // or automatically starting new lines that would spend old inventory.
@@ -805,8 +777,9 @@ const CV = (() => {
         throw Error('存档数值异常');
       return v;
     };
-    for (const k of ['played', 'saved', 'forgeTime', 'eggs', 'wins'])
-      s[k] = check(raw[k], k === 'wins' ? 3 : 1e15, ['wins', 'eggs', 'saved'].includes(k));
+    for (const k of ['played', 'saved', 'forgeTime', 'eggs'])
+      s[k] = check(raw[k], 1e15, ['eggs', 'saved'].includes(k));
+    s.wins = check(raw.wins ?? 0, 3, true);
     check(s.seed, 0xffffffff, true);
     for (const [k, v] of Object.entries(raw.bag)) {
       if (!Object.hasOwn(names, k)) throw Error('未知物品');
@@ -873,7 +846,6 @@ const CV = (() => {
     byId,
     machines,
     areas,
-    bosses,
     fresh,
     has,
     enabled,
@@ -902,8 +874,6 @@ const CV = (() => {
     feed,
     tick,
     advance,
-    startBoss,
-    strike,
     load,
   };
 })();

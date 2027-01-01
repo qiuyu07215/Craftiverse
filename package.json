@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node build.cjs",
     "test": "node --test tests/engine.test.cjs tests/campaign.test.cjs tests/icons.test.cjs",
+    "test:balance": "node tests/balance.cjs",
     "test:browser": "node tests/browser.cjs Craftiverse.html && node tests/playthrough.cjs Craftiverse.html && node tests/icon-ui.cjs",
     "art:generate": "python tools/art/generate.py",
     "art:check": "python tools/art/generate.py --check",

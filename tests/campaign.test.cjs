@@ -6,12 +6,7 @@ const { simulate } = require('./journey.cjs');
 const fresh = (seed = 3703, mods = []) => C.fresh('群岛', mods, 'test-island', seed);
 const copy = (s) => C.load(JSON.parse(JSON.stringify(s)));
 const line = (s, id) => C.line(s, C.byId[id]);
-const encounter = (s) => {
-  const f = s.battle, incoming = C.intent(s).damage;
-  if (incoming >= 12) return 'guard';
-  if (f.hp <= 23 && f.heals && incoming < 6) return 'heal';
-  return f.focus >= 2 ? 'smash' : 'attack';
-};
+const { step } = require('./strategy.cjs');
 
 test('harvesting is a persistent local shuffle with an honest preview and progressively better tools', () => {
   let s = fresh();
@@ -314,17 +309,18 @@ test('base-only expeditions, guardian bonuses, defeat, mid-fight saves, two boss
     const expected = C.tripLoot(s, true);
     assert.ok(C.engage(s, C.regions[key].foe));
     for (let i = 0; s.battle && i < 50; i++) {
-      const turn = C.act(s, encounter(s));
+      const turn = step(C, s);
       if (turn.result !== 'continue') assert.deepEqual(turn, { result: 'win', loot: expected });
     }
     assert.equal(s.visited[key], 1);
+    assert.equal(C.chooseReward(s, 'skip'), true);
     assert.ok(C.routeOpen(s, key));
   }
   for (const [key, token, trophy] of [['bell', 'echo', 'chime'], ['gale', 'lens', 'plume']]) {
     assert.equal(s.bag[token], 2);
     assert.ok(C.engage(s, key));
     let lost;
-    for (let i = 0; s.battle && i < 30; i++) lost = C.act(s, 'attack');
+    for (let i = 0; s.battle && i < 30; i++) lost = C.act(s, 'end');
     assert.equal(lost.result, 'lose');
     assert.equal(s.bag[token], 2);
     assert.ok(C.engage(s, key));
@@ -335,7 +331,7 @@ test('base-only expeditions, guardian bonuses, defeat, mid-fight saves, two boss
       if (i === 3) C.advance(s, 60);
       assert.deepEqual(s.battle, before);
       changesPhase ||= C.intent(s).enraged;
-      C.act(s, encounter(s));
+      step(C, s);
     }
     assert.equal(changesPhase, true);
     assert.equal(s.slain[key], true);
@@ -406,28 +402,24 @@ test('guard clears decay, the dragon restores one ward on phase change, and all 
   Object.assign(s.bag, { echo: 2, lens: 2 });
   Object.assign(s.visited, { ruins: 1, sky: 1 });
   assert.ok(C.engage(s, 'bell'));
-  C.act(s, 'attack');
-  C.act(s, 'attack');
-  assert.equal(s.battle.decay, 1);
-  assert.equal(C.intent(s).damage, 19);
-  assert.equal(C.act(s, 'guard').taken, 0);
-  assert.equal(s.battle.decay, 0);
+  C.act(s, 'end');
+  C.act(s, 'end');
+  assert.ok(s.battle.discard.includes('wither') || s.battle.draw.includes('wither') || s.battle.hand.includes('wither'));
+  assert.equal(C.intent(s).damage, 17);
+  s.battle.hand.push('wither');
+  C.act(s, 'play', s.battle.hand.indexOf('guard'));
+  assert.ok(!s.battle.hand.includes('wither'));
   C.act(s, 'flee');
   assert.ok(C.engage(s, 'gale'));
-  assert.equal(C.act(s, 'attack').dealt, 1);
-  C.act(s, 'guard');
-  assert.equal(C.act(s, 'smash').dealt, 21);
-  assert.equal(s.battle.ward, 1);
-  C.act(s, 'flee');
-  // An unusually cautious player can chip through half the HP without ever
-  // breaking a barrier. This must not produce an out-of-range saved state.
-  assert.ok(C.engage(s, 'gale'));
-  for (let i = 0; i < 216; i++) {
-    C.act(s, C.intent(s).damage ? 'guard' : 'attack');
-    assert.deepEqual(copy(s).battle, s.battle);
-  }
+  const f = s.battle;
+  f.hand = ['strike', 'smash'];
+  f.draw = ['guard', 'guard', 'guard', 'guard', 'strike', 'strike', 'strike', 'bread'];
+  f.enemy = 60;
+  assert.equal(C.act(s, 'play', 0).dealt, 1);
+  assert.equal(C.act(s, 'play', 0).dealt, 19);
+  assert.equal(f.ward, 2);
   assert.ok(C.intent(s).enraged);
-  assert.equal(s.battle.ward, 2);
+  assert.deepEqual(copy(s).battle, f);
 });
 
 test('old version 1 saves migrate once without moving inventories, reservations, orders or work', () => {

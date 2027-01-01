@@ -369,17 +369,26 @@ async function touchOpening(browser, url) {
     await click('make:hatch');
     await click('hatch:fire:lava');
     await snap('dragons');
+    await click('tab:explore');
+    await click('tripTab:gear');
+    for (const id of ['sword', 'shield', 'blade']) await click('make:' + id);
+    await p.addScriptTag({ content: 'window.choose = ' + require('./strategy.cjs').choose.toString() });
+    await click('tab:mods');
     await click('mod:calamity');
-    await click('fight');
-    await snap('fight');
-    for (let i = 0; i < 5; i++) {
-      await p.waitForFunction(
-        () => !fight || (phase > 0.37 && phase < 0.58 && performance.now() - origin >= 300),
-      );
-      if (!(await p.evaluate(() => !!fight))) break;
-      await click('strike');
+    for (const [i, key] of ['worm', 'titan', 'lord'].entries()) {
+      await click('engage:' + key);
+      await snap('fight-' + key);
+      for (let turn = 0; turn < 50; turn++) {
+        const command = await p.evaluate(() => window.choose(CV, s));
+        if (!command) break;
+        await click(command);
+      }
+      assert.equal(await p.evaluate(id => s.slain[id], key), true);
+      await click('close');
+      await click('tab:mods');
+      await click('make:' + ['tide', 'astral', 'relic'][i]);
     }
-    assert.equal(await p.evaluate(() => s.wins), 1);
+    assert.equal(await p.evaluate(() => CV.villageRate(s)), 1.5);
     await click('tab:craft');
     await click('make:city');
     await snap('win');

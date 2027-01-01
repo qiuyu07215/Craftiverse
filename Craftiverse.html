@@ -940,7 +940,6 @@ nav button.on {
 .intent b {
   color: #ffc286;
 }
-.moves,
 .vitals {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -950,8 +949,75 @@ nav button.on {
 .vitals .heading {
   gap: 3px;
 }
-.moves button {
-  min-height: 42px;
+.turnBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.turnBar > :last-child { margin-left: auto; }
+.turnBar > b { color: var(--gold); font-size: 16px; }
+.cardRow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0;
+}
+.cardRow.choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.handCard {
+  flex-direction: column;
+  justify-content: start;
+  position: relative;
+  min-height: 116px;
+  padding: 8px 3px;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  border-top: 3px solid var(--accent);
+  background: var(--surface);
+}
+.handCard.attack { --accent: #ffaf7b; --surface: #673f39; }
+.handCard.defend { --accent: #91d4f2; --surface: #254d69; }
+.handCard.skill { --accent: #a2e3ad; --surface: #2c534b; }
+.handCard.curse { --accent: #ddb6ff; --surface: #503555; }
+.handCard:disabled { color: #b7c6d5; border-top-color: var(--accent); }
+.handCard.curse:disabled { background: var(--surface); color: #f5dbff; }
+.handCard b { font-size: 14px; }
+.handCard .price {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  background: #142334;
+  color: var(--gold);
+  padding: 0 4px;
+  border: 1px solid #887957;
+  font-size: 14px;
+}
+.encounter .scene, .travel .scene { aspect-ratio: auto; height: auto; }
+.encounter .intent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.intent > * { white-space: nowrap; }
+.intent strong { color: var(--mint); }
+.intent strong.wound { color: var(--gold); }
+.intent strong.fatal { color: #ff937f; }
+@media (max-height: 640px) and (max-width: 540px) {
+  .encounter .scene { display: none; }
+  .encounter .turnBar { gap: 3px 7px; }
+  .encounter .turnBar button { padding: 4px; }
+}
+@media (max-width: 360px) {
+  .encounter .turnBar { font-size: 12px; }
+  .encounter .turnBar > b { font-size: 13px; }
+  .encounter .turnBar button { padding-inline: 4px; }
+}
+.encounter .intent, .encounter .vitals { margin: 7px 0; }
+@media (max-width: 540px) {
+  .cardRow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .handCard { min-height: 95px; padding: 4px 3px; }
+  .encounter .intent { padding: 5px; }
 }
 .encounter .combatLog {
   color: var(--gold);
@@ -1071,24 +1137,17 @@ aside {
   margin-bottom: 9px;
   border: 2px solid var(--ink);
 }
-#result {
-  color: var(--gold);
-  font-size: 13px;
-  text-align: center;
+.overload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
-.meter {
-  margin: 18px 5px;
-  height: 23px;
-  background: linear-gradient(90deg, #703f47 34%, #5ca150 34% 66%, #703f47 66%);
-  position: relative;
-}
-#cursor {
-  position: absolute;
-  width: 5px;
-  top: -5px;
-  height: 33px;
-  background: white;
-}
+.overload button { flex-shrink: 0; background: #793d32; }
+.overload small { margin: 0; }
+.rage:enabled { color: #fff1be; background: #a44229; border-color: #ffbe69; }
 .full {
   width: 100%;
 }
@@ -1470,9 +1529,12 @@ function createIndustry({ byId, names, has, count, available, change }) {
     s.jobs[job] = (s.jobs[job] || 0) + delta;
     return true;
   }
+  function villageRate(s) {
+    return (has(s, 'observatory') ? 2 : 1) * (has(s, 'relic') ? 1.5 : 1);
+  }
   function villageTick(s, dt) {
     if (!s.made.villager) return;
-    const elapsed = dt * (s.made.observatory ? 2 : 1);
+    const elapsed = dt * villageRate(s);
     for (const key in s.jobs) {
       if (!s.jobs[key]) continue;
       const { time, output } = jobs[key];
@@ -1623,7 +1685,7 @@ function createIndustry({ byId, names, has, count, available, change }) {
     }
   }
   return {
-    jobs, beds, idle, assign, villageTick, sources, loads, running, setRunning, maxRpm, setRpm,
+    jobs, beds, idle, assign, villageRate, villageTick, sources, loads, running, setRunning, maxRpm, setRpm,
     stress, shaftTick, sourceInfo, freight, routeOpen, setRoute, railInfo, railTick, initIndustry, readIndustry,
   };
 }
@@ -1660,13 +1722,15 @@ function createExploration({ has, count, change, afford }) {
   };
   const foes = {
     crab: { name: '岩壳蟹', zone: 'ridge', hp: 16, moves: [['夹击', 4], ['缩壳', 0], ['重钳', 9]] },
-    keeper: { name: '锻火卫兵', zone: 'ruins', hp: 32, moves: [['余火', 5], ['蓄力', 0], ['落锤', 14], ['横扫', 6]] },
+    keeper: {
+      overload: { armor: 44, heat: 1, loot: { iron: 8 } },
+      name: '锻火卫兵', zone: 'ruins', hp: 32, moves: [['余火', 5], ['蓄力', 0], ['落锤', 14], ['横扫', 6]] },
     ray: { name: '巡空鳐', zone: 'sky', hp: 54, moves: [['风切', 7], ['滑翔', 0], ['俯冲', 16], ['摆尾', 8]] },
     bell: {
       name: '凋零钟主', zone: 'ruins', need: 'grid', cost: { echo: 2 }, loot: { chime: 1, gold: 12, iron: 24 },
       hp: 82, moves: [['鸣响', 5], ['凋零', 7], ['钟摆重击', 17], ['余震', 3]],
       storm: [['凋零', 8], ['钟摆重击', 18], ['余震', 5]],
-      tip: '半血后钟声加急。凋零每层令后续受伤 +2，格挡清除所有层数。',
+      tip: '半血后钟声加急。凋零进入弃牌堆，抽到后用格挡弃掉它。',
     },
     gale: {
       name: '末境岚龙', zone: 'sky', need: 'portal', cost: { lens: 2 }, loot: { plume: 1, star: 3, gem: 12 },
@@ -1674,14 +1738,39 @@ function createExploration({ has, count, change, afford }) {
       storm: [['风刃', 8], ['俯冲', 20], ['换气', 3]],
       tip: '两层风障使普通攻击只能造成 1 点伤害。重击可击破一层，半血时再生一层。俯冲前记得格挡。',
     },
+    worm: {
+      name: '荒漠灾虫', arena: 0, cost: { sigil: 1 }, loot: { pearl: 1 }, hp: 48,
+      moves: [['钻地', 0], ['扑咬', 9], ['沙喷', 5]],
+      storm: [['钻地', 0], ['连咬', 6, 2], ['沙喷', 5]],
+      tip: '钻地蓄力后扑咬，半血转为两次连咬。沙喷将沙尘塞入弃牌堆。',
+    },
+    titan: {
+      name: '星辉巨像', arena: 1, need: 'tide', cost: {}, loot: { eye: 1 }, hp: 72,
+      moves: [['星辉射线', 8], ['护盾', 0], ['重踏', 14]],
+      storm: [['星辉射线', 8, 2], ['护盾', 0], ['重踏', 14]],
+      tip: '护盾增加 12 护甲，精密切割能穿透。半血后射线打两次。',
+    },
+    lord: {
+      overload: { armor: 72, heat: 4, loot: { star: 2 } },
+      name: '熔岩领主', arena: 2, need: 'astral', cost: {}, loot: { heart: 1 }, hp: 96,
+      moves: [['熔岩喷吐', 10], ['召唤余烬', 0], ['领主重击', 18]],
+      tip: '喷吐附加灼烧 2，余烬使下回合来袭 +4。半血后每回合开始获得 6 护甲。',
+    },
   };
-  const bossIds = ['bell', 'gale'];
+  const calamity = ['worm', 'titan', 'lord'];
+  const bossIds = ['bell', 'gale', ...calamity];
+  function worldBosses(s) {
+    return bossIds.filter(k => foes[k].arena === undefined || s.mods.includes('calamity'));
+  }
+  function nextCalamity(s) {
+    return s.mods.includes('calamity') ? calamity.find(k => !s.slain[k]) : undefined;
+  }
   function initExploration() {
-    return { visited: {}, slain: {}, trip: null, battle: null, trips: 0 };
+    return { visited: {}, slain: {}, trip: null, battle: null, trips: 0, battles: 0, deck: [...starter], relics: [], reward: null };
   }
   function canScout(s, key) {
     const zone = regions[key];
-    return typeof key === 'string' && Object.hasOwn(regions, key) && !s.trip && !s.battle &&
+    return typeof key === 'string' && Object.hasOwn(regions, key) && !s.trip && !s.battle && !s.reward &&
       has(s, zone.need) && afford(s, zone.cost) > 0;
   }
   function scout(s, key) {
@@ -1710,85 +1799,316 @@ function createExploration({ has, count, change, afford }) {
     s.trip = null;
     return gain;
   }
+  const cards = {
+    strike: { name: '挥击', icon: 'sword', cost: 1, attack: 6 },
+    guard: { name: '格挡', icon: 'shield', cost: 1, block: 5 },
+    smash: { name: '重击', icon: 'blade', cost: 2, attack: 15, heavy: true, text: '破风障' },
+    bread: { name: '吃面包', icon: 'bread', cost: 0, text: '消耗面包，恢复 16' },
+    ember: { name: '余烬打击', need: 'kiln', cost: 1, attack: 5, burn: 2, text: '灼烧 2' },
+    wave: { name: '潮汐格挡', need: 'wheel', cost: 1, block: 8, draw: 1, text: '抽 1' },
+    punch: { name: '蒸汽冲拳', need: 'steam', cost: 2, attack: 12, text: '返还 1 能量' },
+    arc: { name: '电弧链', need: 'grid', cost: 2, attack: 8, hits: 2 },
+    freight: { name: '货运冲撞', need: 'train', cost: 2, attack: 0, text: '铁锭数，最高 24' },
+    slice: { name: '精密切割', need: 'lathe', cost: 1, attack: 7, pierce: true, text: '破风障，穿甲' },
+    nova: { name: '星核爆发', need: 'fusion', cost: 3, attack: 26, exhaust: true, text: '本场消耗' },
+    charge: { name: '蓄势', need: 'shop', cost: 0, text: '专注 +2，抵重击费用' },
+    assist: { name: '村民助战', need: 'villager', cost: 1, text: '未来 3 回合，伤害 4，有伐木工改为格挡 4' },
+    rally: { name: '全村动员', need: 'hut', cost: 2, block: 16, text: '每人 2，最多 16' },
+    sandstorm: { name: '沙暴', icon: 'fang', pack: 'calamity', cost: 1, attack: 4, text: '额外怒气 +3' },
+    breath: { name: '龙息', icon: 'fire', pack: 'ice', cost: 2, attack: 10, burn: 3, text: '灼烧 3，双龙成年基础伤害翻倍' },
+    meal: { name: '热餐', icon: 'soup', pack: 'farm', cost: 0, draw: 2, text: '消耗炖菜，恢复 8，抽 2' },
+    assemble: { name: '顺序装配', icon: 'assembly', pack: 'create', cost: 1, text: '本回合下次攻击费用 −1，伤害 +4' },
+    retrieve: { name: 'ME 检索', icon: 'cpu', pack: 'ae', cost: 1, text: '选 1 张弃牌回手' },
+    beam: { name: '富集射线', icon: 'enrich', pack: 'mek', cost: 2, attack: 9, text: '本回合已攻击则基础伤害翻倍' },
+    boost: { name: '增幅', icon: 'augment', pack: 'thermal', cost: 0, text: '本回合攻击 +3，结束加入过热' },
+    dust: { name: '沙尘', icon: 'sand', curse: true, text: '抽到时少抽 1 张' },
+    heat: { name: '过热', icon: 'heart', curse: true, text: '回合结束失去 2 生命' },
+    wither: { name: '凋零', icon: 'chime', curse: true, text: '失去 3 生命，格挡可弃' },
+  };
+  const starter = ['strike', 'strike', 'strike', 'strike', 'guard', 'guard', 'guard', 'guard', 'smash', 'bread'];
+  const relics = {
+    relic: '开场多抽 1，怒气上限 +2，释放伤害 +6，村民效率 +50%',
+    shield: '生命上限 +10，开场格挡 10',
+    chime: '每场首次打出格挡牌，抽 2 张',
+    plume: '每回合首张攻击牌少花 1 能量',
+    observatory: '首回合能量 +1，远征与列车耗时减半，村民效率翻倍',
+  };
+  function syncRelics(s) {
+    // Crafted trophies can be spent on the observatory. Their effects survive.
+    s.relics = Object.keys(relics).filter(id => id === 'chime' ? s.slain.bell :
+      id === 'plume' ? s.slain.gale : has(s, id));
+  }
+  function availableCards(s) {
+    return Object.keys(cards).filter(id => !cards[id].curse && has(s, cards[id].need) &&
+      (!cards[id].pack || s.mods.includes(cards[id].pack)));
+  }
+  function offer(s, prior = []) {
+    const pool = availableCards(s), stream = { rng: (s.seed ^ s.battles ^ (prior.length ? 0xa789be13 : 0x58b27bcd)) >>> 0 };
+    // Favour newly available production lines; a small early pool still offers three different cards.
+    const ranked = shuffle(stream, pool).sort((a, b) => Number(prior.includes(a)) - Number(prior.includes(b)));
+    const options = ranked.slice(0, 3);
+    const featured = ranked.find(id => !prior.includes(id) && !starter.includes(id));
+    if (featured && options.every(id => starter.includes(id))) options[2] = featured;
+    s.reward = { options, refreshed: !!prior.length };
+  }
+  function chooseReward(s, id) {
+    const r = s.reward;
+    if (!r || s.battle) return false;
+    if (id === 'refresh') {
+      if (r.refreshed || count(s, 'bread') < 1 || s.deck.length >= 60) return false;
+      change(s, { bread: 1 }, -1);
+      offer(s, r.options);
+      return true;
+    }
+    if (id === 'skip') change(s, { iron: 2 });
+    else {
+      if (!r.options.includes(id) || s.deck.length >= 60) return false;
+      s.deck.push(id);
+    }
+    s.reward = null;
+    return true;
+  }
+  function canRemove(s, id) {
+    return !s.battle && !s.reward && has(s, 'shop') && count(s, 'iron') >= 4 && s.deck.length > 10 &&
+      s.deck.includes(id) && s.deck.some((key, i) => i !== s.deck.indexOf(id) && cards[key].attack > 0);
+  }
+  function removeCard(s, id) {
+    if (!canRemove(s, id)) return false;
+    change(s, { iron: 4 }, -1);
+    s.deck.splice(s.deck.lastIndexOf(id), 1);
+    return true;
+  }
   function equipment(s) {
-    return {
-      hp: has(s, 'shield') ? 40 : 30,
-      power: has(s, 'blade') ? 9 : has(s, 'sword') ? 6 : 3,
-      guard: has(s, 'shield') ? 100 : 8,
-    };
+    return { hp: has(s, 'shield') ? 40 : 30, power: has(s, 'blade') ? 4 : has(s, 'sword') ? 2 : 0,
+      guard: has(s, 'shield') ? 10 : 0 };
   }
   function canFight(s, key) {
-    if (s.battle || typeof key !== 'string' || !Object.hasOwn(foes, key)) return false;
+    if (s.battle || s.reward || typeof key !== 'string' || !Object.hasOwn(foes, key)) return false;
     const foe = foes[key];
+    if (foe.arena !== undefined) return key === nextCalamity(s) && has(s, foe.need) && afford(s, foe.cost) > 0;
     if (foe.cost) return !s.slain[key] && has(s, foe.need) && !!s.visited[foe.zone] && afford(s, foe.cost) > 0;
     return s.trip?.left === 0 && regions[s.trip.key].foe === key;
   }
-  function engage(s, key) {
-    if (!canFight(s, key)) return false;
-    s.battle = {
+  // A fight owns its random stream. Production ticks and UI previews never advance it.
+  function shuffle(f, list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      let x = f.rng = (f.rng + 0x6d2b79f5) >>> 0;
+      x = Math.imul(x ^ x >>> 15, x | 1);
+      x ^= x + Math.imul(x ^ x >>> 7, x | 61);
+      const j = Math.floor(((x ^ x >>> 14) >>> 0) / 4294967296 * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+  function draw(f, n) {
+    while (n-- > 0 && f.hand.length < 10) {
+      if (!f.draw.length) f.draw = shuffle(f, f.discard.splice(0));
+      if (!f.draw.length) break;
+      const id = f.draw.pop();
+      f.hand.push(id);
+      if (id === 'dust') n--;
+    }
+  }
+  function startTurn(s) {
+    const f = s.battle;
+    f.energy = 3 + Number(!f.turn && has(s, 'observatory'));
+    f.block = f.turn ? 0 : equipment(s).guard;
+    f.attacks = 0;
+    f.assembly = f.boost = 0;
+    draw(f, !f.turn && has(s, 'relic') ? 6 : 5);
+    if (f.scorch) {
+      f.hp -= f.scorch;
+      f.scorch--;
+    }
+    if (f.key === 'lord' && intent(s).enraged) f.armor += 6;
+    if (f.burn) hurtEnemy(f, f.burn--);
+    for (const ally of f.allies) {
+      if (ally.guard) f.block += 4;
+      else hurtEnemy(f, 4);
+      ally.left--;
+    }
+    f.allies = f.allies.filter(ally => ally.left);
+  }
+  function engage(s, key, overload = false) {
+    if (!canFight(s, key) || typeof overload !== 'boolean' || (overload && !foes[key].overload)) return false;
+    syncRelics(s);
+    const f = s.battle = {
       key, hp: equipment(s).hp, enemy: foes[key].hp, turn: 0, focus: 0, heals: 2,
-      decay: 0, ward: key === 'gale' ? 2 : 0, dealt: 0, taken: 0,
+      ward: key === 'gale' ? 2 : 0, dealt: 0, taken: 0,
+      overload, armor: overload ? foes[key].overload.armor : 0, scorch: 0, embers: 0, assembly: 0, boost: 0,
+      rng: (s.seed ^ ++s.battles) >>> 0, draw: [], hand: [], discard: [], exhaust: [],
+      energy: 0, block: 0, attacks: 0, rage: 0, burn: 0, allies: [], bellUsed: false, held: null, heldUsed: false,
     };
+    f.draw = shuffle(f, [...s.deck]);
+    startTurn(s);
     return true;
+  }
+  function anger(s) {
+    const cap = has(s, 'relic') ? 7 : 5;
+    return { cap, damage: (has(s, 'tide') ? 20 : 14) + (cap === 7 ? 6 : 0),
+      unlocked: s.mods.includes('calamity') };
   }
   function intent(s) {
     const f = s.battle;
     if (!f) return null;
     const foe = foes[f.key];
-    const enraged = !!foe.storm && f.enemy <= foe.hp / 2;
-    const moves = enraged ? foe.storm : foe.moves;
-    const [name, hit] = moves[f.turn % moves.length];
-    return { name, hit, damage: hit + f.decay * 2, enraged };
+    const enraged = !!foe.cost && f.enemy <= foe.hp / 2;
+    const moves = enraged && foe.storm ? foe.storm : foe.moves;
+    const [name, hit, hits = 1] = moves[f.turn % moves.length];
+    const damage = hit * hits + f.embers;
+    const burn = f.scorch + (name === '熔岩喷吐' ? 2 : 0);
+    const curse = f.hand.reduce((sum, id) => sum + (id === 'wither' ? 3 : id === 'heat' ? 2 : 0), 0);
+    const wound = Math.max(0, damage - f.block);
+    const heat = f.overload && !f.energy ? foe.overload.heat : 0;
+    const effect = { 凋零: '弃牌堆加入凋零', 沙喷: '弃牌堆加入沙尘', 护盾: '获得 12 护甲',
+      召唤余烬: '下次来袭 +4', 钻地: '蓄力' }[name];
+    return { name, hit, hits, damage, loss: wound + burn + curse + heat, heat, wound, burn, curse, effect, enraged };
   }
-  function act(s, action) {
-    const f = s.battle;
-    if (!f || !['attack', 'guard', 'smash', 'heal', 'flee'].includes(action)) return null;
-    const stats = equipment(s), foe = foes[f.key], next = intent(s);
-    if (action === 'flee') {
-      s.battle = null;
-      return { result: 'flee' };
+  // This quote drives both the card face and the transaction. Read inventory at play time.
+  function preview(s, id) {
+    const f = s.battle, c = cards[id];
+    if (!f || typeof id !== 'string' || !Object.hasOwn(cards, id)) return null;
+    if (c.curse) return { reason: '诅咒' };
+    const attack = c.attack !== undefined;
+    const discount = attack ? f.assembly + Number(!f.attacks && !!s.slain.gale) : 0;
+    const base = Math.max(0, c.cost - discount);
+    const focus = c.heavy ? Math.min(base, f.focus) : 0;
+    const cost = base - focus;
+    let hit = c.attack || 0;
+    if ((id === 'beam' && f.attacks) || (id === 'breath' && s.dragons.fire === 4 && s.dragons.frost === 4)) hit *= 2;
+    if (id === 'freight') hit = count(s, 'iron');
+    if (attack) hit += equipment(s).power + f.assembly * 4 + f.boost * 3;
+    if (id === 'freight') hit = Math.min(24, hit);
+    if (f.ward && !c.heavy && !c.pierce && hit) hit = 1;
+    const damage = hit * (c.hits || 1);
+    const block = id === 'rally' ? Math.min(16, 2 * (s.made.villager || 0)) : c.block || 0;
+    let reason = '';
+    if (cost > f.energy) reason = '能量不足';
+    else if (id === 'bread') {
+      if (!f.heals) reason = '次数用尽';
+      else if (!count(s, 'bread')) reason = '缺面包';
+      else if (f.hp >= equipment(s).hp) reason = '生命已满';
+    } else if (id === 'meal' && !count(s, 'soup')) reason = '缺炖菜';
+    else if (id === 'retrieve' && !f.discard.length) reason = '无弃牌';
+    return { cost, focus, hit, damage, block, reason };
+  }
+  function hurtEnemy(f, n, pierce = false) {
+    const absorbed = pierce ? 0 : Math.min(n, f.armor);
+    f.armor -= absorbed;
+    n -= absorbed;
+    const half = foes[f.key].hp / 2;
+    if (f.key === 'gale' && f.enemy > half && f.enemy - n <= half) f.ward = Math.min(2, f.ward + 1);
+    f.enemy -= n;
+    f.dealt += n;
+  }
+  function finish(s, result) {
+    const f = s.battle, foe = foes[f.key];
+    s.battle = null;
+    if (result !== 'win') return { result };
+    const bonus = f.overload ? foe.overload.loot : {};
+    change(s, bonus);
+    if (!foe.cost) {
+      offer(s);
+      return { result, loot: { ...returnHome(s, true), ...bonus } };
     }
-    if (action === 'heal' && (!count(s, 'bread') || !f.heals || f.hp >= stats.hp)) return null;
-    if (action === 'smash' && f.focus < 2) return null;
-    let dealt = 0, taken = next.damage;
-    if (action === 'attack') {
-      dealt = f.ward ? 1 : stats.power;
-      f.focus = Math.min(3, f.focus + 1);
-    } else if (action === 'smash') {
-      f.focus -= 2;
-      dealt = 2 * stats.power + 3;
-      if (f.ward) f.ward--;
-    } else if (action === 'guard') {
-      f.focus = Math.min(3, f.focus + 1);
-      f.decay = 0;
-      taken = Math.max(0, next.hit - stats.guard);
-    } else {
-      s.bag.bread--;
-      f.hp = Math.min(stats.hp, f.hp + 16);
+    change(s, foe.cost, -1);
+    change(s, foe.loot);
+    s.slain[f.key] = true;
+    if (foe.arena !== undefined) s.wins = foe.arena + 1;
+    syncRelics(s);
+    return { result, loot: { ...foe.loot, ...bonus } };
+  }
+  function endTurn(s) {
+    const f = s.battle, next = intent(s);
+    f.taken = next.loss;
+    f.hp -= next.wound + next.curse + next.heat;
+    if (f.hp <= 0) return finish(s, 'lose');
+    if (next.wound) f.rage = Math.min(anger(s).cap, f.rage + Math.min(next.hits, Math.ceil(next.wound / next.hit)));
+    f.embers = next.name === '召唤余烬' ? 4 : 0;
+    f.scorch = next.burn;
+    if (next.name === '凋零') f.discard.push('wither');
+    if (next.name === '沙喷') f.discard.push('dust');
+    if (next.name === '护盾') f.armor += 12;
+    for (let i = 0; i < f.boost; i++) f.discard.push('heat');
+    const saved = f.held === null ? [] : f.hand.splice(f.held, 1);
+    f.heldUsed ||= saved.length > 0;
+    f.held = null;
+    f.discard.push(...f.hand.splice(0));
+    f.hand.push(...saved);
+    f.turn++;
+    f.dealt = 0;
+    startTurn(s);
+    if (f.hp <= 0) return finish(s, 'lose');
+    if (f.enemy <= 0) return finish(s, 'win');
+    return { result: 'continue', taken: f.taken };
+  }
+  function act(s, action, index, target) {
+    const f = s.battle;
+    if (!f) return null;
+    if (action === 'flee') return finish(s, 'flee');
+    if (action === 'end') return endTurn(s);
+    if (action === 'rage') {
+      const { cap, unlocked, damage } = anger(s);
+      if (!unlocked || f.rage < cap) return null;
+      f.rage = 0;
+      hurtEnemy(f, damage);
+      return f.enemy <= 0 ? finish(s, 'win') : { result: 'continue', dealt: damage };
+    }
+    if (!Number.isInteger(index) || index < 0 || index >= f.hand.length) return null;
+    const id = f.hand[index], c = cards[id], p = preview(s, id);
+    if (action === 'hold' && has(s, 'shop') && !c.curse && !f.heldUsed) {
+      f.held = f.held === index ? null : index;
+      return { result: 'continue' };
+    }
+    if (action !== 'play' || p.reason) return null;
+    if (id === 'retrieve' && (!Number.isInteger(target) || target < 0 || target >= f.discard.length)) return null;
+    if (f.held === index) f.held = null;
+    else if (f.held > index) f.held--;
+    f.hand.splice(index, 1);
+    f.energy -= p.cost;
+    f.focus -= p.focus;
+    if (c.attack !== undefined) {
+      f.attacks++;
+      f.rage = Math.min(anger(s).cap, f.rage + (id === 'sandstorm' ? 4 : 1));
+      f.assembly = 0;
+      if ((c.heavy || c.pierce) && f.ward) f.ward--;
+      for (let i = 0; i < (c.hits || 1) && f.enemy > 0; i++) hurtEnemy(f, p.hit, c.pierce);
+    }
+    if (c.block) {
+      f.block += p.block;
+      if (f.held !== null) f.held -= f.hand.slice(0, f.held).filter(k => k === 'wither').length;
+      f.discard.push(...f.hand.filter(k => k === 'wither'));
+      f.hand = f.hand.filter(k => k !== 'wither');
+      if (s.slain.bell && !f.bellUsed) {
+        f.bellUsed = true;
+        draw(f, 2);
+      }
+    }
+    if (id === 'assemble') f.assembly++;
+    if (id === 'boost') f.boost++;
+    if (id === 'retrieve') f.hand.push(...f.discard.splice(target, 1));
+    if (id === 'meal') {
+      change(s, { soup: 1 }, -1);
+      f.hp = Math.min(equipment(s).hp, f.hp + 8);
+    }
+    if (c.draw) draw(f, c.draw);
+    if (c.burn) f.burn += c.burn;
+    if (id === 'punch') f.energy++;
+    if (id === 'charge') f.focus = Math.min(3, f.focus + 2);
+    if (id === 'assist') f.allies.push({ guard: !!s.jobs.lumber, left: 3 });
+    if (id === 'bread') {
+      change(s, { bread: 1 }, -1);
+      f.hp = Math.min(equipment(s).hp, f.hp + 16);
       f.heals--;
     }
-    if (f.key === 'gale' && f.enemy > foe.hp / 2 && f.enemy - dealt <= foe.hp / 2)
-      f.ward = Math.min(2, f.ward + 1);
-    f.enemy -= dealt;
-    if (f.enemy <= 0) {
-      s.battle = null;
-      if (!foe.cost) return { result: 'win', loot: returnHome(s, true) };
-      // The summon is a quest item. It has no other consumer, and is only spent on victory.
-      change(s, foe.cost, -1);
-      change(s, foe.loot);
-      s.slain[f.key] = true;
-      return { result: 'win', loot: foe.loot };
-    }
-    if (next.name === '凋零' && action !== 'guard') f.decay = Math.min(3, f.decay + 1);
-    f.taken = taken;
-    f.dealt = dealt;
-    f.hp -= taken;
-    f.turn++;
-    if (f.hp <= 0) {
-      s.battle = null;
-      return { result: 'lose' };
-    }
-    return { result: 'continue', dealt, taken };
+    (c.exhaust ? f.exhaust : f.discard).push(id);
+    if (f.enemy <= 0) return finish(s, 'win');
+    return { result: 'continue', dealt: p.damage };
+  }
+  function readCards(list, max, curses = false) {
+    if (!Array.isArray(list) || list.length > max || list.some(id => typeof id !== 'string' ||
+        !Object.hasOwn(cards, id) || (!curses && cards[id].curse))) throw Error('牌组异常');
+    return [...list];
   }
   function readExploration(s, raw, check) {
     s.trips = check(raw.trips ?? 0, 1e12, true);
@@ -1796,10 +2116,15 @@ function createExploration({ has, count, change, afford }) {
       if (!Object.hasOwn(regions, key) || !has(s, regions[key].need)) throw Error('探索地点异常');
       s.visited[key] = check(num, 1e12, true);
     }
+    // wins is retained for older exports. New progression reads the individual victories.
+    if (s.wins && !s.mods.includes('calamity')) throw Error('灾厄记录异常');
+    for (const id of calamity.slice(0, s.wins)) s.slain[id] = true;
     for (const [key, won] of Object.entries(raw.slain || {})) {
-      if (!bossIds.includes(key) || !s.visited[foes[key].zone] || won !== true) throw Error('首领记录异常');
+      if (!worldBosses(s).includes(key) || (foes[key].zone && !s.visited[foes[key].zone]) || won !== true) throw Error('首领记录异常');
       s.slain[key] = true;
     }
+    s.wins = calamity.filter(k => s.slain[k]).length;
+    if (calamity.slice(0, s.wins).some(k => !s.slain[k])) throw Error('灾厄顺序异常');
     if (raw.trip) {
       const { key, time, left, event } = raw.trip;
       if (typeof key !== 'string' || !Object.hasOwn(regions, key) || !has(s, regions[key].need) ||
@@ -1807,20 +2132,73 @@ function createExploration({ has, count, change, afford }) {
         throw Error('远征记录异常');
       s.trip = { key, time, left: check(left, time), event: check(event, regions[key].events.length - 1, true) };
     }
-    if (raw.battle) {
-      const { key, hp, enemy, turn, focus, heals, decay, ward, dealt, taken } = raw.battle;
-      if (!canFight(s, key) || hp < 1 || enemy < 1 || (decay && key !== 'bell') || (ward && key !== 'gale'))
-        throw Error('交战记录异常');
-      s.battle = {
-        key, hp: check(hp, equipment(s).hp, true), enemy: check(enemy, foes[key].hp, true),
-        turn: check(turn, 1e12, true), focus: check(focus, 3, true), heals: check(heals, 2, true),
-        decay: check(decay, 3, true), ward: check(ward, 2, true),
-        dealt: check(dealt, 21, true), taken: check(taken, 26, true),
-      };
+    s.battles = check(raw.battles ?? 0, 1e12, true);
+    if (raw.relics !== undefined && (!Array.isArray(raw.relics) ||
+        raw.relics.some(k => typeof k !== 'string' || !Object.hasOwn(relics, k)) ||
+        new Set(raw.relics).size !== raw.relics.length)) throw Error('遗物清单异常');
+    if (raw.deck !== undefined) s.deck = readCards(raw.deck, 60);
+    if (s.deck.length < 10) throw Error('牌组过小');
+    syncRelics(s);
+    const unlocked = availableCards(s);
+    if (s.deck.some(id => !unlocked.includes(id)) || !s.deck.some(id => cards[id].attack > 0))
+      throw Error('未解锁的牌或缺少攻击');
+    if (raw.reward) {
+      const options = readCards(raw.reward.options, 3);
+      if (raw.battle || raw.trip || new Set(options).size !== 3 || options.some(id => !unlocked.includes(id)) ||
+          typeof raw.reward.refreshed !== 'boolean') throw Error('选牌记录异常');
+      s.reward = { options, refreshed: raw.reward.refreshed };
     }
+    if (!raw.battle) return;
+    const b = raw.battle, { key, hp, enemy, turn, focus, heals, ward, dealt, taken } = b;
+    if (!canFight(s, key) || hp < 1 || enemy < 1 || (ward && key !== 'gale')) throw Error('交战记录异常');
+    const stats = {
+      key, hp: check(hp, equipment(s).hp, true), enemy: check(enemy, foes[key].hp, true),
+      turn: check(turn, 1e12, true), focus: check(focus, 3, true), heals: check(heals, 2, true),
+      ward: check(ward, 2, true), dealt: check(dealt, 1e12, true), taken: check(taken, 100, true),
+    };
+    if (raw.deck === undefined && b.hand === undefined && foes[key].arena === undefined) {
+      if (b.decay && key !== 'bell') throw Error('凋零记录异常');
+      engage(s, key);
+      Object.assign(s.battle, stats, { block: turn ? 0 : equipment(s).guard });
+      s.battle.discard.push(...Array(check(b.decay, 3, true)).fill('wither'));
+      return;
+    }
+    const f = s.battle = { ...stats };
+    for (const [field, max] of Object.entries({ rng: 0xffffffff, energy: 4, block: 1e12, attacks: 1e12, rage: anger(s).cap, burn: 1e12,
+      armor: 1e12, scorch: 2, embers: 4, assembly: 10, boost: 100 }))
+      f[field] = check(b[field], max, true);
+    f.overload = b.overload ?? false;
+    if (typeof f.overload !== 'boolean' || (f.overload && !foes[key].overload)) throw Error('超载挑战异常');
+    if ((f.armor && !f.overload && !['titan', 'lord'].includes(key)) || ((f.scorch || f.embers) && key !== 'lord') ||
+        (f.assembly && !s.mods.includes('create')) || (f.boost && !s.mods.includes('thermal')))
+      throw Error('交战状态异常');
+    for (const key of ['bellUsed', 'heldUsed']) {
+      if (typeof b[key] !== 'boolean') throw Error('遗物记录异常');
+      f[key] = b[key];
+    }
+    if (!Array.isArray(b.allies) || b.allies.length > 100 || (b.allies.length && !has(s, 'villager')))
+      throw Error('助战记录异常');
+    f.allies = b.allies.map(({ guard, left }) => {
+      if (typeof guard !== 'boolean' || !check(left, 3, true)) throw Error('助战回合异常');
+      return { guard, left };
+    });
+    const all = [];
+    for (const pile of ['hand', 'draw', 'discard', 'exhaust']) {
+      f[pile] = readCards(b[pile], pile === 'hand' ? 10 : 10000, true);
+      if (pile === 'exhaust' && f[pile].some(id => !cards[id].exhaust)) throw Error('消耗区异常');
+      all.push(...f[pile]);
+    }
+    f.held = b.held === null ? null : check(b.held, f.hand.length - 1, true);
+    if (f.held !== null && (f.heldUsed || !has(s, 'shop') || cards[f.hand[f.held]].curse))
+      throw Error('留牌记录异常');
+    if (all.some(id => (id === 'dust' && key !== 'worm') || (id === 'wither' && key !== 'bell') ||
+        (id === 'heat' && !s.mods.includes('thermal')))) throw Error('诅咒来源异常');
+    if (all.filter(id => !cards[id].curse).sort().join() !== [...s.deck].sort().join())
+      throw Error('交战牌堆异常');
   }
   return {
-    regions, foes, bossIds, initExploration, readExploration, canScout, scout, tripLoot,
+    relics, syncRelics, availableCards, chooseReward, canRemove, removeCard,
+    anger, worldBosses, nextCalamity, calamity, regions, foes, bossIds, cards, preview, initExploration, readExploration, canScout, scout, tripLoot,
     settle: (s) => returnHome(s, false), equipment, canFight, engage, intent, act,
   };
 }
@@ -1836,7 +2214,7 @@ const CV = (() => {
     mek: ['通用机械', '精炼', 'oxygen', '电气化后开采锇矿，接入全岛电网。风力发电、电解制氧，从两倍富集升级至四倍处理线。'],
     thermal: ['热力系列', '能源', 'cell', '燃煤发电，用 RF 驱动磨粉机与红石炉，升级增幅组件。'],
     farm: ['农夫乐事', '农业', 'pot', '堆肥熟化、种植蔬菜、切配炖煮，用热餐加快全岛生产。'],
-    calamity: ['灾厄', '挑战', 'sigil', '合成召唤物，挑战三位首领，抓住时机积攒怒气，收集遗物。'],
+    calamity: ['灾厄', '挑战', 'sigil', '合成召唤物，挑战三位首领，打出攻击牌积攒怒气，收集遗物。'],
     ice: ['冰与火之歌', '驯养', 'fireEgg', '探索龙巢，选择孵化环境，饲养冰火双龙，让龙息点燃锻炉。'],
   };
   const names = {
@@ -2011,10 +2389,10 @@ const CV = (() => {
     'beacon',
     '完成主线，开启自由建造',
   );
-  add('sword', '铁剑', { iron: 4, stick: 2 }, 'shop', '远征攻击力从 3 提升到 6');
-  add('shield', '鸢盾', { iron: 4, plank: 8 }, 'shop', '生命上限 +10，格挡可完全抵伤');
-  add('blade', '风暴长刃', { gem: 5, copper: 4, sheet: 3 }, 'sword train', '远征攻击力提升到 9');
-  add('observatory', '群星观测台', { chime: 1, plume: 1, rotor: 4, glass: 18 }, 'portal', '远征与列车耗时减半，村民效率翻倍');
+  add('sword', '铁剑', { iron: 4, stick: 2 }, 'shop', '攻击牌伤害 +2');
+  add('shield', '鸢盾', { iron: 4, plank: 8 }, 'shop', '生命上限 +10，开场获得 10 格挡');
+  add('blade', '风暴长刃', { gem: 5, copper: 4, sheet: 3 }, 'sword train', '攻击牌伤害加成提升至 +4');
+  add('observatory', '群星观测台', { chime: 1, plume: 1, rotor: 4, glass: 18 }, 'portal', '远征与列车耗时减半，村民效率翻倍，首回合能量 +1');
   group = 'create';
   machine(
     'crush',
@@ -2192,7 +2570,7 @@ const CV = (() => {
   item('sigil', { fang: 2, iron: 2 }, 'shop');
   add('tide', '潮汐护符', { pearl: 1, glass: 4 }, 'shop', '挑战第二位首领，提升怒气增幅');
   add('astral', '星辉祭坛', { eye: 1, gem: 4 }, 'grid tide', '开启最终挑战');
-  add('relic', '灾厄圣物', { heart: 1, gold: 6 }, 'astral', '所有手动采集产量 ×3');
+  add('relic', '灾厄圣物', { heart: 1, gold: 6 }, 'astral', '开场多抽 1，怒气上限 +2，释放伤害 +6，村民效率 +50%');
   group = 'ice';
   add('nest', '龙巢营地', { iron: 6, bread: 2 }, 'shop', '开放龙巢探索');
   add('hatch', '孵化室', { scale: 3, brick: 6, glass: 4 }, 'nest', '选择环境孵化龙蛋');
@@ -2224,11 +2602,6 @@ const CV = (() => {
   area('青岩矿层', 'osmium', 'grid', 10, 'pick', [{ osmium: 1 }, { osmium: 3 }, { osmium: 2, ore: 1 }], 'mek');
   area('锡砂河口', 'tin', 'ironPick', 8, 'pick', [{ tin: 2 }, { tin: 1, sand: 2 }, { tin: 3 }], 'thermal');
   area('野菜坡', 'veg', 'bench', 3, 'sickle', [{ veg: 2 }, { veg: 1, grain: 1 }, { veg: 1, compost: 1 }], 'farm');
-  const bosses = [
-    ['荒漠灾虫', 'sigil', 'pearl', 16],
-    ['星辉巨像', 'tide', 'eye', 24],
-    ['熔岩领主', 'astral', 'heart', 31],
-  ];
   const node = typeof module !== 'undefined';
   const industry = (node ? require('./industry') : createIndustry)({ byId, names, has, count, available, change });
   const exploration = (node ? require('./exploration') : createExploration)({ has, count, change, afford });
@@ -2309,6 +2682,7 @@ const CV = (() => {
     if (r.type === 'item') change(s, { [r.out || id]: r.n }, n);
     else {
       s.made[id] = (s.made[id] || 0) + n;
+      if (Object.hasOwn(exploration.relics, id)) exploration.syncRelics(s);
       if (id === 'villager') industry.assign(s, 'lumber', n);
     }
     return true;
@@ -2332,7 +2706,7 @@ const CV = (() => {
     }
     const y = { ...group[n % deck.length] };
     if (i === 9) y[s.eggs % 2 ? 'iceEgg' : 'fireEgg'] = 1;
-    const m = (s.buff.bread > 0 ? 2 : 1) * (has(s, 'relic') ? 3 : 1);
+    const m = (s.buff.bread > 0 ? 2 : 1);
     for (const k in y) y[k] *= m;
     return y;
   }
@@ -2558,30 +2932,6 @@ const CV = (() => {
       .filter((a) => a[1])
       .sort((a, b) => a[1] - b[1]);
   }
-  function startBoss(s) {
-    const b = bosses[s.wins];
-    if (!b || !s.mods.includes('calamity') || !(s.wins ? has(s, b[1]) : count(s, b[1]))) return null;
-    return { hp: b[3], rage: 0, turns: 10 };
-  }
-  function strike(s, f, pos) {
-    if (!f || f.turns <= 0 || !bosses[s.wins]) return;
-    const hit = Math.abs(pos - 0.5) < 0.16;
-    f.hp -= hit ? 3 : 1;
-    f.rage += hit ? 2 : 1;
-    f.turns--;
-    if (f.rage >= 5) {
-      f.rage = 0;
-      f.hp -= has(s, 'tide') ? 4 : 2;
-    }
-    if (f.hp <= 0) {
-      change(s, { [bosses[s.wins][2]]: 1 });
-      if (!s.wins) s.bag.sigil--;
-      s.wins++;
-      f.turns = 0;
-      return 'win';
-    }
-    return !f.turns ? 'lose' : hit ? 'hit' : 'miss';
-  }
   // v0.1 worlds used no shaft for base machines and no power for drills.
   // Backfill only prerequisites already crossed, without charging the player
   // or automatically starting new lines that would spend old inventory.
@@ -2635,8 +2985,9 @@ const CV = (() => {
         throw Error('存档数值异常');
       return v;
     };
-    for (const k of ['played', 'saved', 'forgeTime', 'eggs', 'wins'])
-      s[k] = check(raw[k], k === 'wins' ? 3 : 1e15, ['wins', 'eggs', 'saved'].includes(k));
+    for (const k of ['played', 'saved', 'forgeTime', 'eggs'])
+      s[k] = check(raw[k], 1e15, ['eggs', 'saved'].includes(k));
+    s.wins = check(raw.wins ?? 0, 3, true);
     check(s.seed, 0xffffffff, true);
     for (const [k, v] of Object.entries(raw.bag)) {
       if (!Object.hasOwn(names, k)) throw Error('未知物品');
@@ -2703,7 +3054,6 @@ const CV = (() => {
     byId,
     machines,
     areas,
-    bosses,
     fresh,
     has,
     enabled,
@@ -2732,8 +3082,6 @@ const CV = (() => {
     feed,
     tick,
     advance,
-    startBoss,
-    strike,
     load,
   };
 })();
@@ -4088,9 +4436,6 @@ let last = 0,
   timer,
   toastTimer,
   ctx, master, noise,
-  fight = null,
-  phase = 0,
-  origin = 0,
   search = '',
   savedAt = 0;
 const esc = (a) =>
@@ -4175,11 +4520,7 @@ function modal(body, wide = false) {
 function close() {
   if ($('toast')) document.body.append($('toast'));
   dlg.close();
-  fight = null;
 }
-dlg.addEventListener('cancel', () => {
-  fight = null;
-});
 function box(t, body, foot = btn('close', '完成', 'green')) {
   return (
     title(t, btn('close', '×', 'close', '', 'aria-label="关闭"')) +
@@ -4297,12 +4638,12 @@ function enter(w) {
   s = w;
   selected = w.id;
   page = 'game';
-  tab = w.battle ? 'explore' : 'craft';
+  tab = w.battle || w.reward ? 'explore' : 'craft';
   lineFilter = 'all';
   tripFilter = 'map';
   filter = 'all';
   craftSearch = '';
-  view = !has(w, 'bench') && !w.battle ? 'gather' : 'craft';
+  view = !has(w, 'bench') && !w.battle && !w.reward ? 'gather' : 'craft';
   pack = w.mods[0] || '';
   search = '';
   target = '';
@@ -4538,7 +4879,7 @@ function village() {
   const n = s.made.villager || 0, free = CV.idle(s);
   const jobs = Object.entries(CV.jobs).map(([id, job]) => {
     const have = s.jobs[id] || 0, open = has(s, job.need);
-    const secs = job.time / (has(s, 'observatory') ? 2 : 1);
+    const secs = +(job.time / CV.villageRate(s)).toFixed(2);
     return '<article class="recipe staff"><div class="row">' + icon(job.icon) +
       '<div class="grow"><b>' + job.name + '</b><small>' +
       (open ? '每人每 ' + secs + ' 秒产出 ' + list(job.output) : '需要' + names[job.need]) + '</small></div>' +
@@ -4697,22 +5038,10 @@ function packControl() {
         '<small>制作有机肥，放入堆肥箱熟化。厨锅产出的炖菜可在采集区食用。</small>'
       );
     case 'calamity': {
-      const b = CV.bosses[s.wins];
-      return b
-        ? '<img class="scene" alt="" src="' +
-            Landscape.vignette(s.wins) +
-            '">第 ' +
-            (s.wins + 1) +
-            ' / 3 关 · ' +
-            b[0] +
-            '　' +
-            btn('fight', '挑战', 'green', !CV.startBoss(s)) +
-            '<small>需要 ' +
-            names[b[1]] +
-            ' · 获胜获得 ' +
-            names[b[2]] +
-            '。失败可重试。</small>'
-        : '全部首领已击败 · 可制作灾厄圣物';
+      const key = CV.nextCalamity(s);
+      if (s.battle || s.reward) return btn('tripTab:boss', s.reward ? '继续选牌' : '返回战斗', 'green');
+      return key ? '灾厄挑战 · ' + (CV.foes[key].arena + 1) + ' / 3' + bossCard(key)
+        : '全部首领已击败 · ' + (has(s, 'relic') ? CV.relics.relic : '可制作灾厄圣物');
     }
     case 'ice':
       return (
@@ -4763,16 +5092,29 @@ function mapCard(key, region) {
       : btn('locate:' + region.need, '需' + names[region.need] + ' ›', 'flat')) + '</div>' +
     '<div class="costs">' + costs(region.cost) + '</div></article>';
 }
+function battlefield(key, enraged = false) {
+  const f = CV.foes[key];
+  return f.zone ? Landscape.panorama(f.zone, key, enraged) : Landscape.vignette(f.arena);
+}
+function overloadButton(key) {
+  const mode = CV.foes[key].overload;
+  if (!mode || !CV.canFight(s, key)) return '';
+  return '<div class="overload">' + btn('overload:' + key, '超载挑战') +
+    '<small>额外获得 ' + list(mode.loot) + '。敌方开场护甲 ' + mode.armor +
+    '，用尽能量时失去 ' + mode.heat + ' 生命，留 1 能量可冷却。</small></div>';
+}
 function bossCard(key) {
   const f = CV.foes[key], won = s.slain[key], needs = [];
-  if (!s.visited[f.zone]) needs.push(btn('tripTab:map', '探访' + CV.regions[f.zone].name + ' ›', 'link'));
+  if (f.arena > 0 && !s.slain[CV.calamity[f.arena - 1]]) needs.push('先击败' + CV.foes[CV.calamity[f.arena - 1]].name);
+  if (f.zone && !s.visited[f.zone]) needs.push(btn('tripTab:map', '探访' + CV.regions[f.zone].name + ' ›', 'link'));
+  if (f.arena > 0 && has(s, f.need)) needs.push(names[f.need] + '（不消耗）');
   if (!has(s, f.need)) needs.push(btn('locate:' + f.need, names[f.need] + ' ›', 'link'));
   return '<article class="recipe travel"><img class="scene" alt="' + f.name + '" src="' +
-    Landscape.panorama(f.zone, key) + '"><div class="row"><div class="grow"><b>' + f.name + '</b> <em>' +
+    battlefield(key) + '"><div class="row"><div class="grow"><b>' + f.name + '</b> <em>' +
     (won ? '已征服' : '生命 ' + f.hp) + '</em><small>' + f.tip + '</small></div>' +
     (won ? icon(Object.keys(f.loot)[0]) : btn('engage:' + key, '召唤', 'green', !CV.canFight(s, key))) +
     '</div><small>首胜 · ' + list(f.loot) + '</small>' +
-    (won ? '' : '<div class="costs">' + costs(f.cost) + '</div>' + (needs.length ? '<small>需要 ' + needs.join(' ') + '</small>' : '')) + '</article>';
+    (won ? '' : '<div class="costs">' + costs(f.cost) + '</div>' + (needs.length ? '<small>需要 ' + needs.join(' ') + '</small>' : '')) + overloadButton(key) + '</article>';
 }
 function expedition() {
   const t = s.trip, zone = CV.regions[t.key];
@@ -4784,40 +5126,94 @@ function expedition() {
       : '<p>' + events[0] + '前方有' + CV.foes[zone.foe].name + '守卫的物资。</p>' +
         '<small>带回 ' + list(CV.tripLoot(s)) + '</small><small>迎战获胜再得 ' + list(zone.extra) +
         '，失败仍可带回基础收获。</small><div class="actions">' + btn('settle', '带回物资') +
-        btn('engage:' + zone.foe, '迎战守卫', 'green') + '</div>') + '</article>';
+        btn('engage:' + zone.foe, '迎战守卫', 'green') + '</div>' + overloadButton(zone.foe)) + '</article>';
+}
+function rewardPanel() {
+  return '<section class="control"><b>选 1 张加入牌组 · ' + s.deck.length + ' / 60</b>' +
+    '<div class="cardRow choices">' + s.reward.options.map(id =>
+      cardButton(id, s.deck.length < 60 ? 'reward:' + id : '')).join('') + '</div>' +
+    (s.deck.length >= 60 ? '<small>牌组已满，请换取铁锭。可在铁匠工坊精简牌组。</small>' : '') +
+    '<div class="actions">' + (s.reward.refreshed ? '' :
+      btn('reward:refresh', '刷新一次 · 面包 ×1', '', !count(s,'bread') || s.deck.length >= 60)) +
+      btn('reward:skip', '跳过 · 获得 2 铁锭') + '</div></section>';
+}
+function deckPanel() {
+  const pool = CV.availableCards(s);
+  const entry = id => {
+    const c = CV.cards[id], n = s.deck.filter(k => k === id).length;
+    const origin = c.need ? names[c.need] : c.pack ? packs[c.pack][0] : '基础';
+    return '<article class="recipe row">' + icon(c.icon || c.need) + '<div class="grow"><b>' +
+      c.name + (n ? ' ×' + n : '') + '</b> · ' + c.cost + ' 能量<small>' + origin + ' · ' +
+      [c.attack ? c.attack + (c.hits ? ' ×' + c.hits : '') + ' 伤害' : '', c.block && id !== 'rally' ? c.block + ' 格挡' : '',
+        c.text].filter(Boolean).join('，') + '</small></div>' +
+      (n && has(s, 'shop') ? btn('removeCard:' + id, '移除', 'flat', !CV.canRemove(s, id)) : '') + '</article>';
+  };
+  return title('随行牌组', s.deck.length + ' / 60') +
+    '<p class="hint">守卫战获胜可选牌。铁匠工坊可花 4 铁锭移除一张，至少保留 10 张和一张攻击牌。</p>' +
+    [...new Set(s.deck)].map(entry).join('') +
+    title('已装备遗物') + (s.relics.map(id => '<div class="row recipe">' + icon(id) +
+      '<div>' + names[id] + '<small>' + CV.relics[id] + '</small></div></div>').join('') || '<p>尚无遗物</p>') +
+    title('可选新牌') + pool.filter(id => !s.deck.includes(id)).map(entry).join('') +
+    title('待解锁') + Object.keys(CV.cards).filter(id => CV.cards[id].need && !pool.includes(id)).map(entry).join('');
+}
+function cardButton(id, action, live = false) {
+  const c = CV.cards[id], p = live ? CV.preview(s, id) : c;
+  const kind = c.curse ? 'curse' : c.attack !== undefined ? 'attack' : c.block ? 'defend' : 'skill';
+  const attack = live ? p.hit : c.attack;
+  const lines = [c.attack !== undefined && (live || c.attack) ? attack + (c.hits ? ' ×2' : '') + ' 伤害' : '',
+    c.block && (live || id !== 'rally') ? p.block + ' 格挡' : '', c.text, live && p.reason !== '诅咒' ? p.reason : ''];
+  return btn(action, '<span class="price">' + (c.curse ? '咒' : p.cost) + '</span>' + icon(c.icon || c.need) +
+    '<b>' + c.name + '</b><span>' + lines.filter(Boolean).join(' · ') + '</span>', 'handCard ' + kind,
+    !!p.reason || !action);
 }
 function combat() {
   const b = s.battle, enemy = CV.foes[b.key], player = CV.equipment(s), next = CV.intent(s);
+  const rage = CV.anger(s);
+  const effects = [
+    next.effect, next.burn && '我方灼烧 ' + next.burn, next.curse && '诅咒伤害 ' + next.curse,
+    b.overload && (next.heat ? '炉温 −' + next.heat : '留 1 能量冷却'),
+    b.armor && '敌护甲 ' + b.armor, b.burn && '敌灼烧 ' + b.burn, b.ward && '风障 ×' + b.ward,
+    b.assembly && '装配 ×' + b.assembly, b.boost && '增幅 ×' + b.boost,
+    ...b.allies.map(ally => '助战' + (ally.guard ? '防' : '攻') + ' · ' + ally.left + ' 回合'),
+  ];
   const stats = (name, hp, max, theme) => '<div><div class="heading"><b>' + name + '</b><em>' +
     hp + ' / ' + max + '</em></div>' + bar(hp / max, theme) + '</div>';
   return '<section class="control encounter"><img class="scene" alt="' + enemy.name + '" src="' +
-    Landscape.panorama(enemy.zone, b.key, next.enraged) + '">' + title(enemy.name,
+    battlefield(b.key, next.enraged) + '">' + title((b.overload ? '超载 · ' : '') + enemy.name,
       '回合 ' + (b.turn + 1) + (next.enraged ? ' · 狂暴' : '')) +
     '<div class="vitals">' + stats('我方', b.hp, player.hp, '') + stats('敌方', b.enemy, enemy.hp, 'red') + '</div>' +
-    '<div class="intent"><b>敌方预备 · ' + next.name + '　' + next.damage + ' 伤害</b><small>专注 ' + b.focus + ' / 3' +
-    (b.decay ? '　凋零 ' + b.decay + ' 层' : '') + (b.ward ? '　风障 ' + b.ward + ' 层' : '') +
-    '　面包 ×' + count(s, 'bread') + '</small></div>' +
-    '<div class="moves">' +
-    btn('act:attack', '攻击 · ' + (b.ward ? 1 : player.power) + ' 伤害') +
-    btn('act:guard', '格挡 · ' + (player.guard > 50 ? '全抵' : '减伤 ' + player.guard)) +
-    btn('act:smash', '重击 · ' + (player.power * 2 + 3) + ' 伤害', 'green', b.focus < 2) +
-    btn('act:heal', '面包 +16 · 余 ' + b.heals + ' 次', '', !b.heals || !count(s, 'bread') || b.hp >= player.hp) +
-    '</div><small class="combatLog" aria-live="polite">' + (b.turn ? '上回合造成 ' + b.dealt + ' 伤害，承受 ' +
-      b.taken + ' 伤害。' : '你先行动，随后敌方出招。') +
-    '</small><small>攻击和格挡各积攒 1 点专注。重击消耗 2 点专注。' + (enemy.tip || '') +
-    '</small>' + btn('act:flee', '撤退 · 可重试', 'flat') + '</section>';
+    '<div class="intent" aria-live="polite"><b>' + next.name + ' · 来袭 ' +
+      (next.hits > 1 ? next.hit + ' ×' + next.hits : next.damage) + '</b><span>格挡 ' + b.block + '</span>' +
+      '<strong class="' + (next.loss >= b.hp ? 'fatal' : next.loss ? 'wound' : '') + '">' +
+      (next.loss ? '现在结束 −' + next.loss + ' 生命' : '结束无伤') + '</strong>' +
+      effects.filter(Boolean).map(txt => '<span>' + txt + '</span>').join('') + '</div>' +
+    '<div class="turnBar"><b>能量 ' + b.energy + '</b><span>怒气 ' + b.rage + ' / ' + rage.cap + '</span>' +
+    (rage.unlocked ? btn('act:rage', '怒气释放 · ' + rage.damage, 'rage', b.rage < rage.cap) : '') +
+    (b.focus ? '专注 ' + b.focus : '') +
+    btn('act:end', '结束回合', 'green') + '</div>' +
+    '<div class="cardRow">' + b.hand.map((id,i) => cardButton(id, 'play:' + i, true)).join('') + '</div>' +
+    '<small class="combatLog" aria-live="polite">本回合伤害 ' + b.dealt + '　上次承伤 ' + b.taken +
+    '　面包 ×' + amount(count(s, 'bread')) + '（余 ' + b.heals + ' 次）</small>' +
+    '<div class="turnBar">' +
+    (has(s, 'shop') && !b.heldUsed && b.hand.some(id => !CV.cards[id].curse) ? btn('reserveCard', b.held === null ?
+      '工坊留牌' : '已留 ' + CV.cards[b.hand[b.held]].name + ' ›', b.held === null ? '' : 'on') : '') +
+    btn('piles', '抽 ' + b.draw.length + ' · 弃 ' + b.discard.length + ' · 消耗 ' + b.exhaust.length + ' ›', 'flat') +
+    btn('act:flee', '撤退', 'flat') + '</div>' +
+    '<small>每回合 3 能量，结束时弃手牌、清空格挡，再抽 5 张。' + (rage.unlocked ? '攻击和受击积累怒气，满时可免费释放。' : '') + (enemy.tip || '') + '</small></section>';
 }
 function explore() {
   if (s.battle) return combat();
+  if (s.reward) return rewardPanel();
+  if (tripFilter === 'deck') return deckPanel();
   const player = CV.equipment(s);
   const gear = '<div class="row loadout">' + icon(has(s, 'blade') ? 'blade' : has(s, 'sword') ? 'sword' : 'bread') +
-    '<div class="grow"><b>远征队</b><small>生命 ' + player.hp + '　攻击 ' + player.power +
-    '　格挡 ' + (has(s, 'shield') ? '全抵' : '减伤 8') + '</small></div>' +
+    '<div class="grow"><b>远征队</b><small>生命 ' + player.hp + '　攻击牌 +' + player.power +
+    '　初始格挡 ' + player.guard + '</small></div>' +
     (tripFilter === 'gear' ? btn('tripTab:map', '返回地图 ›', 'flat') : btn('tripTab:gear', '整备 ›', 'flat')) + '</div>';
   if (tripFilter === 'gear') return gear + '<p class="hint">装备制成后自动穿戴。出发和战斗补给都需要面包。</p>' +
     ['bread', 'sword', 'shield', 'blade', 'observatory'].map((id) => recipe(byId[id])).join('');
-  if (tripFilter === 'boss') return gear + '<p class="hint">远征收集召唤物，获胜才扣除。每位首领只奖励一次，战利品可建群星观测台。</p>' +
-    CV.bossIds.map(bossCard).join('');
+  if (tripFilter === 'boss') return gear + '<p class="hint">远征收集召唤物，获胜才扣除。钟主与岚龙的战利品可建群星观测台，建成后仍保留遗物效果。</p>' +
+    CV.worldBosses(s).map(bossCard).join('');
   return gear + (s.trip ? expedition() :
     '<p class="hint">选择一地出发，抵达后可带回物资或迎战守卫。首次归来会开通对应货运站。</p>' +
     Object.entries(CV.regions).map(([k, r]) => mapCard(k, r)).join(''));
@@ -4879,7 +5275,7 @@ function render() {
       ['craft', '合成'],
       ['village', '村庄'],
       ['factory', '生产线' + (load > cap ? ' !' : '')],
-      ['explore', '探索' + (s.battle || s.trip?.left === 0 ? ' ◆' : '')],
+      ['explore', '探索' + (s.battle || s.reward || s.trip?.left === 0 ? ' ◆' : '')],
       ['mods', '拓展' + (s.mods.length ? ' · ' + s.mods.length : '')],
     ]
       .map(([t, l]) => btn('tab:' + t, l, t === tab ? 'on' : ''))
@@ -4902,8 +5298,8 @@ function render() {
         : tab === 'factory'
           ? [['all', '全部'], ['power', '动力与供电'], ['process', '采掘加工'], ['rail', '货运']]
             .map(([k, l]) => btn('lines:' + k, l, lineFilter === k ? 'on' : '')).join('')
-          : tab === 'explore' && !s.battle
-            ? [['map', s.trip ? (s.trip.left ? '远征中' : '已抵达') : '远征地图'], ['boss', '首领挑战'], ['gear', '装备']]
+          : tab === 'explore' && !s.battle && !s.reward
+            ? [['map', s.trip ? (s.trip.left ? '远征中' : '已抵达') : '远征地图'], ['boss', '首领挑战'], ['gear', '装备'], ['deck','牌组']]
               .map(([k, l]) => btn('tripTab:' + k, l, tripFilter === k ? 'on' : '')).join('') : '',
   );
   $('recipeSearch').hidden = !(tab === 'craft' && filter === 'book');
@@ -4956,10 +5352,10 @@ function render() {
 }
 function achievements() {
   const visited = Object.keys(CV.regions).filter(k => s.visited[k]).length;
-  const victories = CV.bossIds.filter(k => s.slain[k]).length;
+  const victories = CV.worldBosses(s).filter(k => s.slain[k]).length;
   return '<h3>群岛探索</h3><div class="step actions">' +
     btn('tripTab:map', '地点 ' + visited + ' / ' + Object.keys(CV.regions).length + ' ›', 'flat') +
-    btn('tripTab:boss', '首领 ' + victories + ' / ' + CV.bossIds.length + ' ›', 'flat') +
+    btn('tripTab:boss', '首领 ' + victories + ' / ' + CV.worldBosses(s).length + ' ›', 'flat') +
     btn('locate:observatory', icon('observatory') + (has(s, 'observatory') ? '✓ ' : '') + '群星观测台 ›', 'flat') +
     '</div>' + (s.mods.length
     ? '<h3>拓展目标</h3>' +
@@ -5034,11 +5430,10 @@ function info(id) {
       (!a[4] || s.mods.includes(a[4])),
   );
   const from = recipes.filter((r) => enabled(s, r) && ((r.out || r.id) === id || r.output?.[id]));
-  const b = s.mods.includes('calamity') && CV.bosses.find((a) => a[2] === id);
   const villages = Object.values(CV.jobs).filter((j) => j.output[id]).map((j) => j.name);
   const stops = Object.values(CV.freight).filter((r) => r.output[id]).map((r) => r.name);
   const routes = Object.values(CV.regions).filter((r) => r.safe[id] || r.extra[id] || r.events.some((e) => e[1][id]));
-  const enemies = CV.bossIds.filter((k) => CV.foes[k].loot[id]);
+  const enemies = CV.worldBosses(s).filter((k) => CV.foes[k].loot[id]);
   let body =
     found.map((a) => '<div class="step">' + btn('site:' + areas.indexOf(a), '手动采集 · ' + a[0] + ' ›', 'flat') +
       '<small>本区随机出现 ' + Object.keys(a[3]).map((k) => names[k]).join('、') + '</small>' +
@@ -5048,7 +5443,6 @@ function info(id) {
     (stops.length ? btn('lines:rail', '货运 · ' + stops.join('、') + ' ›', 'flat') : '') +
     (routes.length ? btn('tripTab:map', '远征 · ' + routes.map((r) => r.name).join('、') + ' ›', 'flat') : '') +
     (enemies.length ? btn('tripTab:boss', '首领 · ' + enemies.map((k) => CV.foes[k].name).join('、') + ' ›', 'flat') : '') +
-    (b ? '<p>挑战 ' + b[0] + ' 获得</p>' : '') +
     (id === 'steel' ? '<p>需要成年龙和龙息锻炉</p>' : '') +
     from
       .map(
@@ -5335,42 +5729,6 @@ function revealCard(attribute, id) {
     if (settings.animate)
       card.animate([{ outline: '2px solid #ffd470' }, { outline: '2px solid transparent' }], 1400);
   }
-}
-function challenge() {
-  fight = CV.startBoss(s);
-  if (!fight) return;
-  origin = performance.now();
-  modal(
-    box(
-      CV.bosses[s.wins][0],
-      '<img class="scene" alt="" src="' +
-        Landscape.vignette(s.wins) +
-        '"><p>指针进入绿色区域时点击。命中造成 3 点，偏离造成 1 点。怒气满 5 追加伤害。</p><div id="battle"></div><div id="result">瞄准绿色区域</div><div class="meter"><i id="cursor"></i></div>' +
-        btn('strike', '出击', 'green full') +
-        '<small>每次移动至少等 0.3 秒再出击，退出可重新挑战。</small>',
-      btn('close', '撤退'),
-    ),
-  );
-  battle();
-  dlg.querySelector('[data-act="strike"]').focus();
-  requestAnimationFrame(aim);
-}
-function aim(t) {
-  if (!fight || !$('cursor')) return;
-  phase = (1 - Math.cos((t - origin) * (0.0035 + s.wins * 0.001))) / 2;
-  $('cursor').style.left = phase * 100 + '%';
-  requestAnimationFrame(aim);
-}
-function battle() {
-  $('battle').innerHTML =
-    '耐久 ' +
-    fight.hp +
-    '　怒气 ' +
-    fight.rage +
-    ' / 5　剩余 ' +
-    fight.turns +
-    ' 次' +
-    bar(fight.hp / CV.bosses[s.wins][3], 'gold');
 }
 function collect(j) {
   if (!CV.siteOpen(s, j)) return;
@@ -5778,25 +6136,74 @@ function dispatch(action) {
         toast('远征队前往' + CV.regions[k].name);
       }
       break;
+    case 'overload':
     case 'engage':
-      if (CV.engage(s, k)) {
+      if (CV.engage(s, k, a === 'overload')) {
+        tab = 'explore';
+        view = 'craft';
+        if (CV.foes[k].cost) tripFilter = 'boss';
         save();
         $('content').scrollTop = 0;
       }
       break;
+    case 'reserveCard': {
+      const b = s.battle, foe = CV.foes[b.key];
+      const moves = CV.intent(s).enraged && foe.storm ? foe.storm : foe.moves;
+      const [name, hit, hits = 1] = moves[(b.turn + 1) % moves.length];
+      const forecast = hit * hits + (CV.intent(s).name === '召唤余烬' ? 4 : 0);
+      modal(box('工坊留牌', '<b>按当前阶段，下回合 ' + name + ' · 来袭 ' + forecast + '</b><p>选一张非诅咒牌，回合结束时保留，下一回合仍抽 5 张。再次选择可取消，留到下回合才消耗次数。</p>' +
+        s.battle.hand.map((id, i) => btn('hold:' + i, (s.battle.held === i ? '取消 · ' : '') +
+          CV.cards[id].name, '', CV.cards[id].curse)).join(' ')));
+      break;
+    }
+    case 'hold':
+      CV.act(s, 'hold', +k);
+      close();
+      save();
+      break;
+    case 'removeCard':
+      modal(box('移除' + CV.cards[k].name, '花费 4 铁锭，永久移除一张' + CV.cards[k].name + '。给其他牌腾出抽取机会。',
+        btn('close', '取消') + btn('confirmRemove:' + k, '确认移除')));
+      break;
+    case 'confirmRemove':
+      if (CV.removeCard(s, k)) save();
+      else toast('无法移除，请检查铁锭和牌组');
+      close();
+      break;
+    case 'reward':
+      if (CV.chooseReward(s, k)) {
+        if (dlg.open) close();
+        save();
+        if (!s.reward) toast(k === 'skip' ? '获得 2 铁锭' : '已加入 ' + CV.cards[k].name);
+        else modal(box('选择战利品', rewardPanel(), btn('close', '稍后选择')));
+      }
+      break;
+    case 'piles':
+      modal(box('战斗牌堆', [['抽牌堆（不按顺序）','draw'], ['弃牌堆','discard'], ['消耗区','exhaust']]
+        .map(([label,pile]) => '<h3>' + label + '</h3>' +
+          ([...s.battle[pile]].sort().map(id => CV.cards[id].name).join('、') || '空')).join('')));
+      break;
+    case 'play':
     case 'act':
     case 'settle': {
+      if (a === 'play' && s.battle.hand[k] === 'retrieve' && v === undefined) {
+        modal(box('ME 检索', '<p>选择一张弃牌加入手牌</p>' + s.battle.discard.map((id, i) =>
+          btn('play:' + k + ':' + i, CV.cards[id].name)).join(' '), btn('close', '取消')));
+        break;
+      }
+      if (v !== undefined) close();
       const first = s.trip && !s.visited[s.trip.key] && (a === 'settle' || !CV.foes[s.battle.key].cost) && s.trip.key;
-      const outcome = a === 'settle' ? { result: 'return', loot: CV.settle(s) } : CV.act(s, k);
+      const outcome = a === 'settle' ? { result: 'return', loot: CV.settle(s) } : a === 'play' ? CV.act(s, 'play', +k, +v) : CV.act(s, k);
       if (!outcome) break;
-      if (outcome.result === 'continue') ping(k === 'smash' ? 120 : k === 'guard' ? 690 : 330);
+      if (outcome.result === 'continue') ping(outcome.dealt ? 120 : a === 'play' ? 690 : 330);
       else {
         $('content').scrollTop = 0;
         if (outcome.loot) {
           const loot = Object.entries(outcome.loot).map(([id, n]) => '<div class="row projected">' +
             icon(id) + names[id] + ' ×' + n + '</div>').join('');
           modal(box(outcome.result === 'win' ? '战斗胜利' : '远征归来',
-            (first ? '<p>发现货运站 · ' + CV.freight[first].name + '，建造列车后可直达。</p>' : '') + loot));
+            (first ? '<p>发现货运站 · ' + CV.freight[first].name + '，建造列车后可直达。</p>' : '') + loot + (s.reward ? rewardPanel() : ''),
+            s.reward ? btn('close', '稍后选择') : undefined));
         } else toast(outcome.result === 'lose' ? '队伍已撤回，整备后可以重试' : '已撤退，可重新挑战');
       }
       save();
@@ -5837,26 +6244,6 @@ function dispatch(action) {
     case 'feed':
       CV.feed(s, k);
       break;
-    case 'fight':
-      challenge();
-      break;
-    case 'strike': {
-      if (!fight || performance.now() - origin < 300) return;
-      const result = CV.strike(s, fight, phase);
-      if (result === 'win' || result === 'lose') {
-        close();
-        save();
-        toast(
-          result === 'win' ? '挑战成功 · 获得' + names[CV.bosses[s.wins - 1][2]] : '挑战未通过，可立即重试',
-        );
-      } else {
-        origin = performance.now();
-        $('result').textContent = result === 'hit' ? '精准命中！' : '偏离中心';
-        battle();
-        ping(result === 'hit' ? 820 : 180);
-      }
-      break;
-    }
   }
   if (s) render();
 }

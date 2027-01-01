@@ -6,6 +6,13 @@ const mods = Object.keys(C.packs);
 const game = () => C.fresh('测试岛', [...mods], 'test', 937);
 const roundtrip = (s) => C.load(JSON.parse(JSON.stringify(s)));
 const { simulate, opening } = require('./journey.cjs');
+const { step } = require('./strategy.cjs');
+function winBoss(s) {
+  const key = C.nextCalamity(s);
+  assert.ok(C.engage(s, key));
+  for (let i = 0; s.battle && i < 100; i++) step(C, s);
+  assert.equal(s.slain[key], true, key);
+}
 function actuate(s, id, n = 1) {
   return simulate(C, s, [[id, n]]);
 }
@@ -30,6 +37,286 @@ test('all 128 pack subsets can complete the industrial route with independent se
       if (a[4]) assert.equal(C.siteOpen(s, j), selected.includes(a[4]) && has(s, a[2]));
     assert.equal(stage(roundtrip(s)), C.stages.length - 1);
   }
+});
+
+// Fixed hands isolate individual interactions, preserving the four-pile invariant.
+function scenario(key, hand, discard = []) {
+  const s = game();
+  for (const id of ['pick', 'bench', 'kiln', 'shop', 'wheel', 'steam', 'grid', 'train', 'lathe',
+    'fusion', 'portal', 'villager', 'hut', 'tide', 'astral']) s.made[id] = 1;
+  Object.assign(s.bag, { sigil: 1, echo: 2, lens: 2, bread: 4, soup: 4, iron: 99 });
+  Object.assign(s.visited, { sky: 1, ruins: 1 });
+  for (const id of C.calamity.slice(0, C.foes[key].arena || 0)) s.slain[id] = true;
+  s.wins = C.foes[key].arena || 0;
+  s.deck.push(...hand.concat(discard).filter(id => !C.cards[id].curse));
+  assert.ok(C.engage(s, key));
+  Object.assign(s.battle, { hand: [...hand], discard: [...discard], draw: s.deck.slice(0, 10) });
+  assert.deepEqual(roundtrip(s).battle, s.battle);
+  return s;
+}
+function play(s, id, target) {
+  const outcome = C.act(s, 'play', s.battle.hand.indexOf(id), target);
+  assert.ok(outcome, id);
+  return outcome;
+}
+
+test('starter hand, seeded reshuffles, replayable three-way choice and workshop removal', () => {
+  const s = C.fresh('山脊', [], 'ridge', 27);
+  s.made.pick = 1;
+  Object.assign(s.bag, { bread: 3, iron: 4 });
+  assert.equal(s.deck.length, 10);
+  assert.deepEqual(C.availableCards(s), ['strike', 'guard', 'smash', 'bread']);
+  C.scout(s, 'ridge');
+  advance(s, 30);
+  const twin = roundtrip(s);
+  for (const w of [s, twin]) assert.ok(C.engage(w, 'crab'));
+  assert.equal(s.battle.hand.length, 5);
+  assert.equal(s.battle.energy, 3);
+  for (let i = 0; i < 2; i++) {
+    C.act(s, 'end');
+    C.act(twin, 'end');
+    assert.deepEqual(s.battle, twin.battle);
+  }
+  for (const w of [s, twin]) {
+    for (let i = 0; i < 10 && w.battle; i++) step(C, w);
+    assert.equal(new Set(w.reward.options).size, 3);
+    assert.ok(w.reward.options.every(id => C.availableCards(w).includes(id)));
+  }
+  assert.deepEqual(s.reward, roundtrip(twin).reward);
+  const old = [...s.reward.options];
+  assert.equal(C.chooseReward(s, 'nova'), false);
+  assert.equal(C.chooseReward(s, 'refresh'), true);
+  assert.equal(C.chooseReward(s, 'refresh'), false);
+  assert.ok(s.reward.options.some(k => !old.includes(k)));
+  assert.equal(s.bag.bread, 1);
+  const w = roundtrip(s), card = w.reward.options[0];
+  assert.equal(C.chooseReward(w, card), true);
+  assert.equal(C.chooseReward(w, card), false);
+  assert.equal(w.deck.length, 11);
+  assert.equal(C.removeCard(w, card), false);
+  w.made.shop = 1;
+  assert.ok(C.removeCard(w, card));
+  assert.equal(w.bag.iron, 0);
+  assert.deepEqual(w.deck, s.deck);
+  assert.equal(C.chooseReward(twin, 'skip'), true);
+  assert.equal(twin.bag.iron, 6);
+});
+
+test('discounts, industrial attacks, two hits, burn, guard draw and per-fight exhaust', () => {
+  const s = scenario('bell', ['charge', 'smash', 'punch', 'ember', 'wave']);
+  const f = s.battle;
+  play(s, 'charge');
+  assert.equal(C.preview(s, 'smash').cost, 0);
+  play(s, 'smash');
+  assert.equal(f.focus, 0);
+  play(s, 'punch');
+  assert.equal(f.energy, 2);
+  play(s, 'ember');
+  play(s, 'wave');
+  assert.deepEqual([f.energy, f.hand.length, f.block, f.burn], [0, 1, 8, 2]);
+  C.act(s, 'end');
+  assert.deepEqual([f.enemy, f.hp, f.block, f.burn], [48, 30, 0, 1]);
+  C.act(s, 'end');
+  assert.equal(f.enemy, 47);
+  const a = scenario('lord', ['freight', 'arc', 'nova']);
+  a.made.blade = 1;
+  assert.equal(C.preview(a, 'freight').damage, 24);
+  assert.equal(play(a, 'arc').dealt, 24);
+  assert.equal(C.act(a, 'play', 1), null);
+  const b = scenario('bell', ['nova']);
+  play(b, 'nova');
+  assert.deepEqual(roundtrip(b).battle.exhaust, ['nova']);
+  assert.ok(!b.battle.discard.includes('nova'));
+});
+
+test('food, guard clearing, card hold, full hand and permanent trophy effects', () => {
+  const s = scenario('bell', ['wither', 'guard', 'bread', 'bread', 'bread', 'strike']);
+  assert.equal(C.act(s, 'play', 2), null);
+  assert.equal(C.act(s, 'hold', 0), null);
+  C.act(s, 'hold', 5);
+  play(s, 'guard');
+  assert.equal(s.battle.held, 3);
+  assert.equal(C.intent(s).loss, 0);
+  for (let i = 0; i < 2; i++) {
+    s.battle.hp = 2;
+    play(s, 'bread');
+    assert.equal(s.battle.hp, 18);
+  }
+  assert.equal(s.bag.bread, 2);
+  assert.equal(C.act(s, 'play', 0), null);
+  C.act(s, 'end');
+  assert.equal(s.battle.hand[0], 'strike');
+  assert.equal(s.battle.hand.length, 6);
+  assert.equal(C.act(s, 'hold', 0), null);
+  const w = scenario('lord', Array(10).fill('wave'));
+  Object.assign(w.slain, { bell: true, gale: true });
+  play(w, 'wave');
+  assert.equal(w.battle.hand.length, 10);
+  assert.equal(w.battle.bellUsed, true);
+  C.act(w, 'flee');
+  Object.assign(w.made, { observatory: 1, shield: 1, relic: 1 });
+  assert.ok(C.engage(w, 'lord'));
+  assert.deepEqual(w.relics.sort(), ['chime', 'observatory', 'plume', 'relic', 'shield']);
+  assert.deepEqual([w.battle.energy, w.battle.block, w.battle.hand.length, w.battle.hp], [4, 10, 6, 40]);
+  assert.equal(C.preview(w, 'strike').cost, 0);
+  C.act(w, 'end');
+  assert.equal(w.battle.energy, 3);
+  assert.equal(w.battle.hand.length, 5);
+  assert.equal(C.villageRate(w), 3);
+  w.jobs.farmer = 1;
+  C.villageTick(w, 8);
+  assert.equal(w.bag.grain, 2);
+});
+
+test('villagers follow the assigned job, burn and support can finish a fight at turn start', () => {
+  for (const guard of [false, true]) {
+    const s = scenario('bell', ['assist', 'rally']);
+    if (guard) s.jobs.lumber = 1;
+    play(s, 'assist');
+    play(s, 'rally');
+    assert.equal(s.battle.block, 2);
+    for (let i = 1; i <= 3; i++) {
+      if (i === 3) s.battle.hp = 30;
+      C.act(s, 'end');
+      assert.equal(s.battle.block, guard ? 4 : 0);
+      assert.equal(s.battle.enemy, guard ? 82 : 82 - i * 4);
+      assert.deepEqual(roundtrip(s).battle, s.battle);
+    }
+    assert.deepEqual(s.battle.allies, []);
+  }
+  const s = scenario('bell', ['ember']);
+  s.battle.enemy = 7;
+  play(s, 'ember');
+  assert.equal(C.act(s, 'end').result, 'win');
+  assert.equal(s.bag.echo, 0);
+  assert.ok(s.relics.includes('chime'));
+});
+
+test('expansion combos, chosen discard retrieval, overheat and invalid targets are atomic', () => {
+  const s = scenario('bell', ['boost', 'assemble', 'strike', 'beam', 'meal']);
+  play(s, 'boost');
+  play(s, 'assemble');
+  assert.equal(C.preview(s, 'strike').cost, 0);
+  assert.equal(play(s, 'strike').dealt, 13);
+  assert.equal(play(s, 'beam').dealt, 21);
+  assert.equal(s.battle.energy, 0);
+  s.battle.hp = 18;
+  play(s, 'meal');
+  assert.equal(s.battle.hp, 26);
+  assert.equal(s.bag.soup, 3);
+  assert.equal(s.battle.hand.length, 2);
+  C.act(s, 'end');
+  assert.equal(s.battle.boost, 0);
+  assert.ok(s.battle.discard.includes('heat'));
+  const w = scenario('bell', ['retrieve', 'heat', 'breath'], ['guard', 'smash']);
+  const before = structuredClone(w);
+  for (const i of [undefined, -1, 2, 0.5]) assert.equal(C.act(w, 'play', 0, i), null);
+  assert.equal(C.act(w, 'play', 1), null);
+  assert.deepEqual(w, before);
+  play(w, 'retrieve', 1);
+  assert.deepEqual(w.battle.discard, ['guard', 'retrieve']);
+  assert.deepEqual(w.battle.hand, ['heat', 'breath', 'smash']);
+  w.dragons = { fire: 4, frost: 4 };
+  assert.equal(play(w, 'breath').dealt, 20);
+  assert.equal(C.intent(w).loss, 7);
+  C.act(w, 'end');
+  assert.deepEqual([w.battle.burn, w.battle.enemy, w.battle.hp], [2, 59, 23]);
+});
+
+test('calamity intentions, sand, rage, armor piercing, and unblocked status damage', () => {
+  const s = scenario('worm', ['sandstorm', 'strike']);
+  assert.equal(C.act(s, 'rage'), null);
+  play(s, 'sandstorm');
+  play(s, 'strike');
+  assert.equal(s.battle.rage, 5);
+  assert.equal(C.act(s, 'rage').dealt, 20);
+  assert.deepEqual([s.battle.rage, s.battle.energy], [0, 1]);
+  C.act(s, 'end');
+  assert.equal(C.intent(s).hits, 2);
+  C.act(s, 'end');
+  assert.equal(s.battle.rage, 2);
+  C.act(s, 'end');
+  assert.ok(['hand','draw','discard'].some(pile => s.battle[pile].includes('dust')));
+  const d = scenario('worm', []);
+  d.battle.draw.push('dust');
+  C.act(d, 'end');
+  assert.equal(d.battle.hand.length, 4);
+  const w = scenario('titan', []);
+  C.act(w, 'end');
+  C.act(w, 'end');
+  assert.equal(w.battle.armor, 12);
+  const a = scenario('titan', ['slice', 'arc']);
+  a.battle.armor = 12;
+  play(a, 'slice');
+  assert.equal(a.battle.armor, 12);
+  play(a, 'arc');
+  assert.deepEqual([a.battle.armor, a.battle.enemy], [0, 61]);
+  const l = scenario('lord', ['guard', 'guard']);
+  play(l, 'guard');
+  play(l, 'guard');
+  assert.equal(C.intent(l).loss, 2);
+  l.battle.enemy = 48;
+  C.act(l, 'end');
+  assert.equal(l.battle.armor, 6);
+  assert.equal(l.battle.hp, 28);
+  C.act(l, 'end');
+  assert.equal(l.battle.hp, 27);
+  assert.equal(C.intent(l).damage, 22);
+  assert.deepEqual(roundtrip(l).battle, l.battle);
+  l.made.relic = 1;
+  assert.deepEqual(C.anger(l), { cap: 7, unlocked: true, damage: 26 });
+});
+
+test('legacy combat and calamity migration, locked cards and tampered piles', () => {
+  const old = game();
+  Object.assign(old.made, { shop: 1, grid: 1, relic: 1 });
+  old.visited.ruins = 1;
+  old.bag.echo = 2;
+  old.wins = 3;
+  for (const name of ['battles', 'deck', 'relics', 'reward']) delete old[name];
+  old.battle = { key: 'bell', hp: 19, enemy: 32, focus: 2, turn: 3, heals: 1,
+    ward: 0, decay: 2, dealt: 6, taken: 7 };
+  const s = roundtrip(old);
+  assert.equal(s.deck.length, 10);
+  assert.deepEqual(s.relics, ['relic']);
+  assert.deepEqual(s.slain, { worm: true, titan: true, lord: true });
+  assert.equal(s.battle.hand.length, 6);
+  assert.deepEqual(s.battle.discard, ['wither', 'wither']);
+  assert.equal(s.battle.focus, 2);
+  assert.equal(s.battle.hp, 19);
+  assert.deepEqual(roundtrip(s).battle, s.battle);
+  for (const change of [w => w.deck.push('constructor'), w => w.deck.push('nova'),
+    w => w.deck.push('heat'), w => w.battle.hand.push('unknown'), w => w.battle.draw.pop(),
+    w => w.battle.discard.push('dust'), w => w.battle.rng = -1, w => w.battle.energy = 1.1,
+    w => w.battle.held = 99, w => w.battle.rage = 8, w => w.battle.overload = true]) {
+    const w = structuredClone(s);
+    change(w);
+    assert.throws(() => roundtrip(w));
+  }
+  const vanilla = C.fresh('岛');
+  vanilla.deck.push('meal');
+  assert.throws(() => roundtrip(vanilla));
+  assert.equal(C.canFight(vanilla, 'worm'), false);
+});
+
+test('overload heat respects leftover energy, retreat and victory pay only once', () => {
+  const s = scenario('lord', []);
+  C.act(s, 'flee');
+  assert.equal(C.engage(s, 'lord', true), true);
+  assert.equal(s.battle.armor, 72);
+  assert.equal(C.intent(s).heat, 0);
+  s.battle.energy = 0;
+  assert.equal(C.intent(s).heat, 4);
+  C.act(s, 'end');
+  assert.equal(s.battle.hp, 14);
+  assert.deepEqual(roundtrip(s).battle, s.battle);
+  C.act(s, 'flee');
+  assert.equal(C.count(s, 'star'), 0);
+  C.engage(s, 'lord', true);
+  Object.assign(s.battle, { armor: 0, enemy: 1, rage: 5 });
+  assert.deepEqual(C.act(s, 'rage').loot, { heart: 1, star: 2 });
+  assert.equal(s.bag.star, 2);
+  assert.equal(C.engage(s, 'lord', true), false);
 });
 test('base automation sustains city construction after bootstrap with no further gathering', () => {
   const s = C.fresh('基础世界', [], 'bench', 123);
@@ -169,17 +456,17 @@ test('Farm compost, kitchen and meal effects', () => {
 test('Adventure progression, hatching, feeding and dragonsteel', () => {
   const s = game();
   actuate(s, 'sigil');
+  simulate(C, s, ['sword', 'shield', ['bread', 10]]);
   for (let i = 0; i < 3; i++) {
-    const f = C.startBoss(s);
-    assert.ok(f);
-    while (f.turns) C.strike(s, f, 0.5);
+    winBoss(s);
     assert.equal(s.wins, i + 1);
     actuate(s, ['tide', 'astral', 'relic'][i]);
   }
-  assert.equal(C.startBoss(s), null);
+  assert.equal(C.nextCalamity(s), undefined);
   const plain = roundtrip(s);
   delete plain.made.relic;
-  assert.equal(C.yieldOf(s, 1).grain, 3 * C.yieldOf(plain, 1).grain);
+  assert.equal(C.yieldOf(s, 1).grain, C.yieldOf(plain, 1).grain);
+  assert.equal(C.villageRate(s), 1.5);
   actuate(s, 'hatch');
   for (let j = 0; j < 100 && (count(s, 'scale') < 18 || !count(s, 'iceEgg')); j++) gather(s, 9);
   assert.equal(C.hatch(s, 'fire', 'water'), false);
@@ -218,15 +505,14 @@ test('industrial goals can be reached by routing real production outputs', () =>
 test('boss retries preserve the summon, success consumes it only once', () => {
   const s = game();
   actuate(s, 'sigil');
-  let f = C.startBoss(s);
-  for (let i = 0; i < 10; i++) C.strike(s, f, 0);
+  assert.ok(C.engage(s, 'worm'));
+  while (s.battle) C.act(s, 'end');
   assert.equal(s.wins, 0);
   assert.equal(s.bag.sigil, 1);
-  f = C.startBoss(s);
-  while (f.turns) C.strike(s, f, 0.5);
+  winBoss(s);
   assert.equal(s.bag.sigil, 0);
   assert.equal(s.bag.pearl, 1);
-  assert.equal(C.startBoss(s), null);
+  assert.equal(C.canFight(s, 'titan'), false);
 });
 test('channel limits, dense network and export bus restocking', () => {
   let s = game();

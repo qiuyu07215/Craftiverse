@@ -30,9 +30,12 @@ function createIndustry({ byId, names, has, count, available, change }) {
     s.jobs[job] = (s.jobs[job] || 0) + delta;
     return true;
   }
+  function villageRate(s) {
+    return (has(s, 'observatory') ? 2 : 1) * (has(s, 'relic') ? 1.5 : 1);
+  }
   function villageTick(s, dt) {
     if (!s.made.villager) return;
-    const elapsed = dt * (s.made.observatory ? 2 : 1);
+    const elapsed = dt * villageRate(s);
     for (const key in s.jobs) {
       if (!s.jobs[key]) continue;
       const { time, output } = jobs[key];
@@ -183,7 +186,7 @@ function createIndustry({ byId, names, has, count, available, change }) {
     }
   }
   return {
-    jobs, beds, idle, assign, villageTick, sources, loads, running, setRunning, maxRpm, setRpm,
+    jobs, beds, idle, assign, villageRate, villageTick, sources, loads, running, setRunning, maxRpm, setRpm,
     stress, shaftTick, sourceInfo, freight, routeOpen, setRoute, railInfo, railTick, initIndustry, readIndustry,
   };
 }

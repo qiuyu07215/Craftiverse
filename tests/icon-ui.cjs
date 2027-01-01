@@ -265,14 +265,14 @@ async function run(browser, filename) {
     await click('tripTab:boss');
     await capture('boss');
     await click('engage:bell');
-    await click('act:attack');
+    await click('act:end');
     await capture('bell');
     await click('act:flee');
     await click('engage:gale');
     await capture('gale');
-    assert.equal(await p.locator('[data-act="act:smash"]').isDisabled(), true);
-    for (const move of ['attack', 'attack', 'guard', 'smash', 'attack', 'attack', 'guard', 'smash',
-                        'attack', 'attack']) await click('act:' + move);
+    await p.addScriptTag({ content: 'window.choose = ' + require('./strategy.cjs').choose.toString() });
+    for (let i = 0; i < 50 && !await p.evaluate(() => CV.intent(s).enraged); i++)
+      await click(await p.evaluate(() => window.choose(CV, s)));
     assert.ok(await p.evaluate(() => CV.intent(s).enraged));
     await capture('storm');
     await p.setViewportSize(mobile);
@@ -373,6 +373,68 @@ async function run(browser, filename) {
     await click('worlds');
     await click('enter');
     assert.equal(await p.evaluate(() => s.made.shop), 1);
+    await checkScreen(p, bundled);
+    assert.deepEqual(errors, []);
+    // Real clicks for reward persistence, deck editing, holding, retrieval and optional overload.
+    await click('tab:explore');
+    await click('scout:ridge');
+    await p.evaluate(() => { CV.advance(s, s.trip.left); render(); });
+    await click('engage:crab');
+    await p.addScriptTag({ content: 'window.choose = ' + require('./strategy.cjs').choose.toString() });
+    for (let i = 0; i < 12 && await p.evaluate(() => !!s.battle); i++)
+      await click(await p.evaluate(() => window.choose(CV, s)));
+    await capture('card-reward');
+    await p.locator('dialog [data-act="reward:refresh"]').click();
+    const options = await p.evaluate(() => s.reward.options);
+    await click('close');
+    await click('pause');
+    await click('quit');
+    await p.reload();
+    await click('worlds');
+    await click('enter');
+    assert.deepEqual(await p.evaluate(() => s.reward.options), options);
+    await click('reward:' + options[0]);
+    await click('tripTab:deck');
+    assert.equal(await p.evaluate(() => s.deck.length), 11);
+    await capture('deck');
+    await click('removeCard:' + options[0]);
+    await click('confirmRemove:' + options[0]);
+    assert.equal(await p.evaluate(() => s.deck.length), 10);
+    await p.evaluate(() => {
+      Object.assign(s.made, { tide: 1, astral: 1 });
+      Object.assign(s.slain, { worm: true, titan: true });
+      s.wins = 2;
+      s.deck.push('wave', 'boost', 'retrieve', 'assemble', 'sandstorm');
+      render();
+    });
+    await click('tripTab:boss');
+    await click('overload:lord');
+    await p.evaluate(() => {
+      // A deterministic mid-turn hand. The other ten cards are the starter deck.
+      Object.assign(s.battle, { hand: ['wave', 'retrieve', 'assemble', 'sandstorm', 'boost'],
+        discard: ['smash'], draw: s.deck.slice(0, 10).filter(id => id !== 'smash'), rage: 5 });
+      render();
+    });
+    await capture('overload');
+    await click('piles');
+    await click('close');
+    await click('reserveCard');
+    await click('hold:0');
+    await click('play:1');
+    await click('play:1:0');
+    assert.equal(await p.evaluate(() => s.battle.hand.at(-1)), 'smash');
+    await click('act:rage');
+    await click('play:3');
+    await click('play:1');
+    await click('play:1');
+    await p.setViewportSize({ width: 320, height: 568 });
+    await capture('narrow-overload', false);
+    await click('act:end');
+    assert.equal(await p.evaluate(() => s.battle.hand[0]), 'wave');
+    await p.setViewportSize(mobile);
+    await capture('phone-overload', false);
+    await click('act:flee');
+    await p.setViewportSize(desktop);
     await checkScreen(p, bundled);
     assert.deepEqual(errors, []);
     // Exercise the missing-file handler without deleting anything from the checkout.
