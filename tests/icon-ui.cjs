@@ -102,6 +102,11 @@ async function run(browser, filename) {
   try {
     await p.goto(pathToFileURL(path.join(root, filename)).href);
     await capture('title');
+    const version = 'v' + require('../package.json').version;
+    assert.equal(await p.textContent('footer span'), 'Craftiverse　' + version);
+    await click('about');
+    assert.ok((await p.textContent('dialog small')).startsWith(version + ' · '));
+    await click('close');
     await click('catalog');
     await capture('catalog');
     await click('home');
@@ -243,6 +248,17 @@ async function run(browser, filename) {
     await click('close');
     await click('tab:explore');
     await capture('map');
+    assert.match(await p.innerText('#content'), /锻火卫兵.*48.*超载挑战/);
+    await click('tripTab:overload');
+    assert.match(await p.innerText('#content'), /无需怒气/);
+    assert.ok(await p.locator('[data-act="tripTab:boss:worm"]').isVisible());
+    await capture('challenges');
+    await click('tripTab:boss:worm');
+    await p.waitForFunction(() => {
+      const list = document.querySelector('#content').getBoundingClientRect();
+      const button = document.querySelector('[data-act="engage:worm"]').getBoundingClientRect();
+      return button.top >= list.top && button.bottom <= list.bottom;
+    });
     await click('tripTab:gear');
     await capture('gear');
     await click('tripTab:map');
@@ -408,7 +424,11 @@ async function run(browser, filename) {
       render();
     });
     await click('tripTab:boss');
+    assert.ok(await p.locator('[data-act="overload:lord"]').isEnabled());
+    await click('tripTab:overload');
+    assert.match(await p.innerText('#content'), /普通和超载共用首胜/);
     await click('overload:lord');
+    assert.deepEqual(await p.evaluate(() => [s.battle.armor, s.battle.rage]), [72, 0]);
     await p.evaluate(() => {
       // A deterministic mid-turn hand. The other ten cards are the starter deck.
       Object.assign(s.battle, { hand: ['wave', 'retrieve', 'assemble', 'sandstorm', 'boost'],
@@ -418,6 +438,16 @@ async function run(browser, filename) {
     await capture('overload');
     await click('piles');
     await click('close');
+    const hold = p.locator('[data-act="reserveCard"]');
+    assert.match(await hold.innerText(), /每场 1 次/);
+    await click('reserveCard');
+    assert.match(await p.innerText('dialog'), /每场 1 次/);
+    await click('hold:0');
+    assert.equal(await p.locator('.handCard:has(.held) b').innerText(), '潮汐格挡');
+    await click('reserveCard');
+    await click('hold:0');
+    assert.equal(await p.locator('.handCard .held').count(), 0);
+    assert.ok(await hold.isEnabled());
     await click('reserveCard');
     await click('hold:0');
     await click('play:1');
@@ -431,8 +461,22 @@ async function run(browser, filename) {
     await capture('narrow-overload', false);
     await click('act:end');
     assert.equal(await p.evaluate(() => s.battle.hand[0]), 'wave');
+    assert.ok(await hold.isDisabled());
+    assert.match(await hold.innerText(), /本场已用完/);
     await p.setViewportSize(mobile);
-    await capture('phone-overload', false);
+    await capture('phone-overload');
+    await click('pause');
+    await click('quit');
+    await p.reload();
+    await click('worlds');
+    await click('enter');
+    assert.ok(await hold.isDisabled());
+    assert.match(await hold.innerText(), /本场已用完/);
+    await click('act:flee');
+    await click('tripTab:boss');
+    await click('overload:lord');
+    assert.ok(await hold.isEnabled());
+    assert.match(await hold.innerText(), /每场 1 次/);
     await click('act:flee');
     await p.setViewportSize(desktop);
     await checkScreen(p, bundled);

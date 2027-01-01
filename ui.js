@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const { packs, names, stages, recipes, byId, areas, has, count, afford, stage, unlocked, enabled } = CV;
 const { icon } = Art;
+const gameVersion = 'v' + document.documentElement.dataset.version;
 const app = $('app'),
   dlg = $('dialog');
 const key = 'craftiverse.worlds.v1',
@@ -162,7 +163,7 @@ function home() {
  ${btn('worlds', '<i class="play"></i>开始游戏', 'green primary')}
  ${btn('catalog', icon('bench') + '拓展包图鉴', 'slate primary')}
  <div class="split">${btn('art', icon('grass') + '资源包', 'slate')}${btn('options', '⚙　设置', 'slate')}</div></div></div>
- <footer><span>Craftiverse　v0.2.1</span>${btn('about', '关于与声明　↗', 'link')}</footer>`;
+ <footer><span>Craftiverse　${gameVersion}</span>${btn('about', '关于与声明　↗', 'link')}</footer>`;
   logo($('logo'));
 }
 function shell(t, sub, body, foot, cls = '') {
@@ -417,6 +418,11 @@ function checklist() {
     '</div>'
   );
 }
+function overloadLink(query) {
+  if (!['超载', '超载挑战', 'overload', CV.foes.keeper.name, CV.foes.lord.name].includes(query.toLowerCase())) return '';
+  if (s.battle || s.reward) return '<p class="hint">战斗和选牌结束后，可查看「探索 → 超载挑战」。</p>';
+  return btn('tripTab:overload', '探索 → 超载挑战 ›', 'flat');
+}
 function baseRecipes() {
   const query = craftSearch.trim().toLowerCase();
   const filt = recipes.filter((r) => {
@@ -435,6 +441,7 @@ function baseRecipes() {
   return (
     (filter === 'all' && goal === 'shop' ? checklist() : '') +
     filt.map(recipe).join('') + (filter === 'all' && stage(s) < 3 ? checklist() : '') ||
+    (filter === 'book' && overloadLink(query)) ||
     '<p class="hint">当前没有符合条件的配方。切换到「图鉴」查看前置条件。</p>'
   );
 }
@@ -632,8 +639,9 @@ function packControl() {
     case 'calamity': {
       const key = CV.nextCalamity(s);
       if (s.battle || s.reward) return btn('tripTab:boss', s.reward ? '继续选牌' : '返回战斗', 'green');
-      return key ? '灾厄挑战 · ' + (CV.foes[key].arena + 1) + ' / 3' + bossCard(key)
-        : '全部首领已击败 · ' + (has(s, 'relic') ? CV.relics.relic : '可制作灾厄圣物');
+      return (key ? '灾厄挑战 · ' + (CV.foes[key].arena + 1) + ' / 3'
+        : '全部首领已击败 · ' + (has(s, 'relic') ? CV.relics.relic : '可制作灾厄圣物')) +
+        btn('tripTab:overload', '超载挑战 ›', 'flat') + (key ? bossCard(key) : '');
     }
     case 'ice':
       return (
@@ -673,27 +681,66 @@ function packControl() {
       );
   }
 }
+function departure(key) {
+  const region = CV.regions[key];
+  return has(s, region.need)
+    ? btn('scout:' + key, '出发 · ' + region.time / (has(s, 'observatory') ? 2 : 1) + ' 秒', 'green', !CV.canScout(s, key))
+    : btn('locate:' + region.need, '需' + names[region.need] + ' ›', 'flat');
+}
 function mapCard(key, region) {
-  const open = has(s, region.need);
+  const open = has(s, region.need), guard = CV.foes[region.foe];
   return '<article class="recipe travel ' + (open ? '' : 'locked') + '">' +
     '<img class="scene" alt="' + region.name + '" src="' + Landscape.panorama(key) + '">' +
     '<div class="row"><div class="grow"><b>' + region.name + '</b> <em>' +
     (s.visited[key] ? '已探访 ' + s.visited[key] + ' 次' : '未探访') + '</em>' +
-    '<small>' + region.desc + '</small><small>基础收获 · ' + list(region.safe) + '</small></div>' +
-    (open ? btn('scout:' + key, '出发 · ' + region.time / (has(s, 'observatory') ? 2 : 1) + ' 秒', 'green', !CV.canScout(s, key))
-      : btn('locate:' + region.need, '需' + names[region.need] + ' ›', 'flat')) + '</div>' +
+    '<small>' + region.desc + '</small><small>守卫 · ' + guard.name + '　生命 ' + guard.hp +
+    (guard.overload ? '　<span class="warn">抵达后可选超载挑战</span>' : '') +
+    '</small><small>基础收获 · ' + list(region.safe) + '</small></div>' + departure(key) + '</div>' +
     '<div class="costs">' + costs(region.cost) + '</div></article>';
 }
 function battlefield(key, enraged = false) {
   const f = CV.foes[key];
   return f.zone ? Landscape.panorama(f.zone, key, enraged) : Landscape.vignette(f.arena);
 }
-function overloadButton(key) {
+function overloadRules(key) {
   const mode = CV.foes[key].overload;
-  if (!mode || !CV.canFight(s, key)) return '';
+  return '<small>敌方开场护甲 ' + mode.armor + '。回合结束时若能量为 0，炉温额外扣 ' + mode.heat +
+    ' 点生命。<span class="warn">胜利多得 ' + list(mode.loot) + '。</span></small>';
+}
+function overloadButton(key) {
+  if (!CV.foes[key].overload || !CV.canFight(s, key)) return '';
   return '<div class="overload">' + btn('overload:' + key, '超载挑战') +
-    '<small>额外获得 ' + list(mode.loot) + '。敌方开场护甲 ' + mode.armor +
-    '，用尽能量时失去 ' + mode.heat + ' 生命，留 1 能量可冷却。</small></div>';
+    overloadRules(key) + '</div>';
+}
+function overloadRoute(key) {
+  const foe = CV.foes[key];
+  if (CV.canFight(s, key)) return btn('overload:' + key, '开始超载挑战', 'hot') +
+    (foe.zone ? btn('tripTab:map', '查看远征收获 ›', 'flat') : '');
+  if (foe.zone) {
+    const region = CV.regions[foe.zone];
+    if (s.trip) {
+      const status = s.trip.key !== foe.zone ? '先结束' + CV.regions[s.trip.key].name + '的远征。'
+        : '正在前往' + region.name + '，还需 ' + Math.ceil(s.trip.left) + ' 秒。';
+      return status + btn('tripTab:map', '查看远征 ›', 'flat');
+    }
+    return '远征' + region.name + '，抵达后可挑战。' + departure(foe.zone) +
+      '<div class="costs">' + costs(region.cost) + '</div>';
+  }
+  if (!s.mods.includes('calamity')) return '本世界未启用「灾厄」。创建世界时可选择此拓展。';
+  if (s.slain[key]) return '已征服，无法再次挑战。';
+  const next = CV.nextCalamity(s);
+  if (next !== key) return btn('tripTab:boss:' + next, '先挑战' + CV.foes[next].name + ' ›', 'flat');
+  return btn('locate:' + foe.need, '建造' + names[foe.need] + ' ›', 'flat');
+}
+function overloadPanel() {
+  return '<p class="hint">开战前手动选择超载，<b>无需怒气</b>。回合结束时留 1 点能量即可避开炉温伤害。</p>' +
+    Object.entries(CV.foes).filter(([, foe]) => foe.overload).map(([key, foe]) => {
+      const route = foe.zone ? CV.regions[foe.zone].name + ' · 可重复远征' : '灾厄 · 普通和超载共用首胜';
+      return '<article class="recipe challenge"><b>' + foe.name + '</b> <em>' + route + '</em>' +
+        overloadRules(key) +
+        (foe.zone ? '' : '<small>击败' + CV.foes[CV.calamity[foe.arena - 1]].name + '，建造' + names[foe.need] + '后开放。</small>') +
+        '<div class="route">' + overloadRoute(key) + '</div></article>';
+    }).join('');
 }
 function bossCard(key) {
   const f = CV.foes[key], won = s.slain[key], needs = [];
@@ -701,11 +748,11 @@ function bossCard(key) {
   if (f.zone && !s.visited[f.zone]) needs.push(btn('tripTab:map', '探访' + CV.regions[f.zone].name + ' ›', 'link'));
   if (f.arena > 0 && has(s, f.need)) needs.push(names[f.need] + '（不消耗）');
   if (!has(s, f.need)) needs.push(btn('locate:' + f.need, names[f.need] + ' ›', 'link'));
-  return '<article class="recipe travel"><img class="scene" alt="' + f.name + '" src="' +
+  return '<article class="recipe travel" data-boss="' + key + '"><img class="scene" alt="' + f.name + '" src="' +
     battlefield(key) + '"><div class="row"><div class="grow"><b>' + f.name + '</b> <em>' +
     (won ? '已征服' : '生命 ' + f.hp) + '</em><small>' + f.tip + '</small></div>' +
     (won ? icon(Object.keys(f.loot)[0]) : btn('engage:' + key, '召唤', 'green', !CV.canFight(s, key))) +
-    '</div><small>首胜 · ' + list(f.loot) + '</small>' +
+    '</div><small>首胜 · ' + list(f.loot) + (f.overload ? '　<span class="warn">普通和超载共用首胜，获胜后无法再战。</span>' : '') + '</small>' +
     (won ? '' : '<div class="costs">' + costs(f.cost) + '</div>' + (needs.length ? '<small>需要 ' + needs.join(' ') + '</small>' : '')) + overloadButton(key) + '</article>';
 }
 function expedition() {
@@ -714,8 +761,9 @@ function expedition() {
   return '<article class="control travel"><img class="scene" alt="' + zone.name + '" src="' +
     Landscape.panorama(t.key, t.left ? '' : zone.foe) + '">' +
     title(zone.name, t.left ? '还有 ' + Math.ceil(t.left) + ' 秒' : '已抵达') +
-    (t.left ? bar(1 - t.left / t.time, 'gold') + '<small>队伍正在途中。可以继续生产，抵达后等待你决定。</small>'
-      : '<p>' + events[0] + '前方有' + CV.foes[zone.foe].name + '守卫的物资。</p>' +
+    (t.left ? bar(1 - t.left / t.time, 'gold') + '<small>队伍正在途中。' +
+        (CV.foes[zone.foe].overload ? '抵达后可选择普通迎战或超载挑战。' : '可以继续生产，抵达后等待你决定。') + '</small>'
+      : '<p>' + events[0] + '前方守卫 · ' + CV.foes[zone.foe].name + '　生命 ' + CV.foes[zone.foe].hp + '</p>' +
         '<small>带回 ' + list(CV.tripLoot(s)) + '</small><small>迎战获胜再得 ' + list(zone.extra) +
         '，失败仍可带回基础收获。</small><div class="actions">' + btn('settle', '带回物资') +
         btn('engage:' + zone.foe, '迎战守卫', 'green') + '</div>' + overloadButton(zone.foe)) + '</article>';
@@ -741,22 +789,30 @@ function deckPanel() {
       (n && has(s, 'shop') ? btn('removeCard:' + id, '移除', 'flat', !CV.canRemove(s, id)) : '') + '</article>';
   };
   return title('随行牌组', s.deck.length + ' / 60') +
-    '<p class="hint">守卫战获胜可选牌。铁匠工坊可花 4 铁锭移除一张，至少保留 10 张和一张攻击牌。</p>' +
+    '<p class="hint">守卫战获胜可选牌。建成铁匠工坊后，每场可留牌 1 次，也可在战斗外花 4 铁锭移除一张。至少保留 10 张和一张攻击牌。</p>' +
     [...new Set(s.deck)].map(entry).join('') +
     title('已装备遗物') + (s.relics.map(id => '<div class="row recipe">' + icon(id) +
       '<div>' + names[id] + '<small>' + CV.relics[id] + '</small></div></div>').join('') || '<p>尚无遗物</p>') +
     title('可选新牌') + pool.filter(id => !s.deck.includes(id)).map(entry).join('') +
     title('待解锁') + Object.keys(CV.cards).filter(id => CV.cards[id].need && !pool.includes(id)).map(entry).join('');
 }
-function cardButton(id, action, live = false) {
+function cardButton(id, action, live = false, held = false) {
   const c = CV.cards[id], p = live ? CV.preview(s, id) : c;
   const kind = c.curse ? 'curse' : c.attack !== undefined ? 'attack' : c.block ? 'defend' : 'skill';
   const attack = live ? p.hit : c.attack;
   const lines = [c.attack !== undefined && (live || c.attack) ? attack + (c.hits ? ' ×2' : '') + ' 伤害' : '',
     c.block && (live || id !== 'rally') ? p.block + ' 格挡' : '', c.text, live && p.reason !== '诅咒' ? p.reason : ''];
   return btn(action, '<span class="price">' + (c.curse ? '咒' : p.cost) + '</span>' + icon(c.icon || c.need) +
-    '<b>' + c.name + '</b><span>' + lines.filter(Boolean).join(' · ') + '</span>', 'handCard ' + kind,
+    '<b>' + c.name + '</b>' + (held ? '<span class="held">待留</span>' : '') +
+    '<span>' + lines.filter(Boolean).join(' · ') + '</span>', 'handCard ' + kind,
     !!p.reason || !action);
+}
+function holdButton(b) {
+  if (!has(s, 'shop')) return '';
+  if (b.heldUsed) return btn('reserveCard', '工坊留牌 · 本场已用完', '', true);
+  if (b.held !== null) return btn('reserveCard', '已选 ' + CV.cards[b.hand[b.held]].name + ' · 更改 ›', 'on');
+  const available = b.hand.some(id => !CV.cards[id].curse);
+  return btn('reserveCard', available ? '工坊留牌 · 每场 1 次' : '工坊留牌 · 暂无可留牌', '', !available);
 }
 function combat() {
   const b = s.battle, enemy = CV.foes[b.key], player = CV.equipment(s), next = CV.intent(s);
@@ -779,16 +835,15 @@ function combat() {
       '<strong class="' + (next.loss >= b.hp ? 'fatal' : next.loss ? 'wound' : '') + '">' +
       (next.loss ? '现在结束 −' + next.loss + ' 生命' : '结束无伤') + '</strong>' +
       effects.filter(Boolean).map(txt => '<span>' + txt + '</span>').join('') + '</div>' +
-    '<div class="turnBar"><b>能量 ' + b.energy + '</b><span>怒气 ' + b.rage + ' / ' + rage.cap + '</span>' +
-    (rage.unlocked ? btn('act:rage', '怒气释放 · ' + rage.damage, 'rage', b.rage < rage.cap) : '') +
-    (b.focus ? '专注 ' + b.focus : '') +
+    '<div class="turnBar"><b>能量 ' + b.energy + '</b>' +
+    (rage.unlocked ? '<span>怒气 ' + b.rage + ' / ' + rage.cap + '</span>' +
+      btn('act:rage', '怒气释放 · ' + rage.damage, 'rage', b.rage < rage.cap) : '') +
+    (b.focus ? '专注 ' + b.focus : '') + holdButton(b) +
     btn('act:end', '结束回合', 'green') + '</div>' +
-    '<div class="cardRow">' + b.hand.map((id,i) => cardButton(id, 'play:' + i, true)).join('') + '</div>' +
+    '<div class="cardRow">' + b.hand.map((id,i) => cardButton(id, 'play:' + i, true, b.held === i)).join('') + '</div>' +
     '<small class="combatLog" aria-live="polite">本回合伤害 ' + b.dealt + '　上次承伤 ' + b.taken +
     '　面包 ×' + amount(count(s, 'bread')) + '（余 ' + b.heals + ' 次）</small>' +
     '<div class="turnBar">' +
-    (has(s, 'shop') && !b.heldUsed && b.hand.some(id => !CV.cards[id].curse) ? btn('reserveCard', b.held === null ?
-      '工坊留牌' : '已留 ' + CV.cards[b.hand[b.held]].name + ' ›', b.held === null ? '' : 'on') : '') +
     btn('piles', '抽 ' + b.draw.length + ' · 弃 ' + b.discard.length + ' · 消耗 ' + b.exhaust.length + ' ›', 'flat') +
     btn('act:flee', '撤退', 'flat') + '</div>' +
     '<small>每回合 3 能量，结束时弃手牌、清空格挡，再抽 5 张。' + (rage.unlocked ? '攻击和受击积累怒气，满时可免费释放。' : '') + (enemy.tip || '') + '</small></section>';
@@ -797,6 +852,7 @@ function explore() {
   if (s.battle) return combat();
   if (s.reward) return rewardPanel();
   if (tripFilter === 'deck') return deckPanel();
+  if (tripFilter === 'overload') return overloadPanel();
   const player = CV.equipment(s);
   const gear = '<div class="row loadout">' + icon(has(s, 'blade') ? 'blade' : has(s, 'sword') ? 'sword' : 'bread') +
     '<div class="grow"><b>远征队</b><small>生命 ' + player.hp + '　攻击牌 +' + player.power +
@@ -891,13 +947,15 @@ function render() {
           ? [['all', '全部'], ['power', '动力与供电'], ['process', '采掘加工'], ['rail', '货运']]
             .map(([k, l]) => btn('lines:' + k, l, lineFilter === k ? 'on' : '')).join('')
           : tab === 'explore' && !s.battle && !s.reward
-            ? [['map', s.trip ? (s.trip.left ? '远征中' : '已抵达') : '远征地图'], ['boss', '首领挑战'], ['gear', '装备'], ['deck','牌组']]
+            ? [['map', s.trip ? (s.trip.left ? '远征中' : '已抵达') : '远征地图'], ['boss', '首领挑战'],
+               ['overload', '超载挑战'], ['gear', '装备'], ['deck', '牌组']]
               .map(([k, l]) => btn('tripTab:' + k, l, tripFilter === k ? 'on' : '')).join('') : '',
   );
   $('recipeSearch').hidden = !(tab === 'craft' && filter === 'book');
   const screens = { craft: baseRecipes, factory, village, explore };
   put('content', tab === 'mods' ? (!pack
-    ? '<p class="hint">此世界仅启用基础玩法，包含机械动力、列车与首领。创建新世界时可选择拓展包。</p>'
+    ? '<p class="hint">此世界仅启用基础玩法，包含机械动力、列车与首领。创建新世界时可选择拓展包。</p>' +
+      (!s.battle && !s.reward ? btn('tripTab:overload', '基础世界也可挑战 · 超载挑战 ›', 'flat') : '')
     : '<div class="control">' + packControl() + packSite() + '</div>' + recipes
       .filter((r) => r.pack === pack)
       .map(recipe)
@@ -939,7 +997,8 @@ function render() {
           count(s, k) ? 'stock' : 'stock depleted',
         ),
       )
-      .join('') || '<p class="hint">' + (search ? '没有匹配的物品' : '按住林地，进度满后收获第一组原木。') + '</p>',
+      .join('') || overloadLink(search) ||
+      '<p class="hint">' + (search ? '没有匹配的物品' : '按住林地，进度满后收获第一组原木。') + '</p>',
   );
 }
 function achievements() {
@@ -1090,7 +1149,7 @@ function about() {
  <p>本项目并非 Minecraft 官方产品，未获得 Mojang Studios 或 Microsoft 的认可，与其不存在官方关联。</p>
  <p>所有第三方名称、商标及素材的权利归其各自权利人所有。项目开源许可证仅适用于其明确覆盖的内容，不代表对第三方知识产权的授权。</p>
  <p>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
- <small>v0.2.1 · MIT · 内置原创像素素材，拓展机制为本作简化改编。</small>`,
+ <small>${gameVersion} · MIT · 内置原创像素素材，拓展机制为本作简化改编。</small>`,
     ),
   );
 }
@@ -1720,6 +1779,8 @@ function dispatch(action) {
       view = 'craft';
       tripFilter = k;
       $('content').scrollTop = 0;
+      // Wait for the encounter images to establish the card positions.
+      if (k === 'boss' && v) requestAnimationFrame(() => revealCard('boss', v));
       break;
     case 'scout':
       if (CV.scout(s, k)) {
@@ -1731,9 +1792,9 @@ function dispatch(action) {
     case 'overload':
     case 'engage':
       if (CV.engage(s, k, a === 'overload')) {
+        if (tripFilter !== 'overload' || tab === 'mods') tripFilter = CV.foes[k].cost ? 'boss' : 'map';
         tab = 'explore';
         view = 'craft';
-        if (CV.foes[k].cost) tripFilter = 'boss';
         save();
         $('content').scrollTop = 0;
       }
@@ -1743,7 +1804,8 @@ function dispatch(action) {
       const moves = CV.intent(s).enraged && foe.storm ? foe.storm : foe.moves;
       const [name, hit, hits = 1] = moves[(b.turn + 1) % moves.length];
       const forecast = hit * hits + (CV.intent(s).name === '召唤余烬' ? 4 : 0);
-      modal(box('工坊留牌', '<b>按当前阶段，下回合 ' + name + ' · 来袭 ' + forecast + '</b><p>选一张非诅咒牌，回合结束时保留，下一回合仍抽 5 张。再次选择可取消，留到下回合才消耗次数。</p>' +
+      modal(box('工坊留牌 · 每场 1 次', '<b>按当前阶段，下回合 ' + name + ' · 来袭 ' + forecast +
+        '</b><p>保留 1 张非诅咒牌，下回合仍抽 5 张。再次选择可取消，也可以改选。只有把牌带到下回合才消耗次数，下一场战斗恢复。</p>' +
         s.battle.hand.map((id, i) => btn('hold:' + i, (s.battle.held === i ? '取消 · ' : '') +
           CV.cards[id].name, '', CV.cards[id].curse)).join(' ')));
       break;

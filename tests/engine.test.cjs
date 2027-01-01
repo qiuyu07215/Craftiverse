@@ -60,10 +60,57 @@ function play(s, id, target) {
   return outcome;
 }
 
+test('second ridge trip: an unequipped smash and strike leave the crab a turn to attack', () => {
+  const s = C.fresh('山脊', [], 'ridge', 1);
+  s.made.pick = 1;
+  s.bag.bread = 2;
+  for (let trip = 1; trip <= 2; trip++) {
+    assert.ok(C.scout(s, 'ridge'));
+    advance(s, 30);
+    assert.equal(C.engage(s, 'crab', true), false);
+    assert.ok(C.engage(s, 'crab'));
+    assert.equal(s.battle.enemy, 24);
+    if (trip === 1) {
+      for (let i = 0; i < 15 && s.battle; i++) step(C, s);
+      assert.ok(C.chooseReward(s, 'skip'));
+    }
+  }
+  const guarded = roundtrip(s);
+  play(guarded, 'smash');
+  play(guarded, 'guard');
+  assert.equal(C.act(guarded, 'end').taken, 0);
+  assert.equal(guarded.battle.enemy, 9);
+  assert.equal(play(s, 'smash').dealt, 15);
+  assert.equal(play(s, 'strike').dealt, 6);
+  assert.deepEqual([s.battle.enemy, s.battle.energy, C.intent(s).loss], [3, 0, 4]);
+  const resumed = roundtrip(s);
+  assert.equal(C.act(resumed, 'end').taken, 4);
+  assert.equal(resumed.battle.hp, 26);
+  assert.equal(play(resumed, 'strike').result, 'win');
+});
+
+test('loading a pre-balance fight preserves current HP until the next encounter', () => {
+  for (const [key, oldHP, newHP] of [['crab', 16, 24], ['keeper', 32, 48]]) {
+    const s = C.fresh('旧远征', [], 'legacy', 1);
+    Object.assign(s.made, { pick: 1, shop: 1 });
+    Object.assign(s.bag, { bread: 2, coal: 2 });
+    C.scout(s, C.foes[key].zone);
+    advance(s, 60);
+    assert.ok(C.engage(s, key));
+    s.battle.enemy = oldHP;
+    const resumed = roundtrip(s);
+    assert.deepEqual(resumed.battle, s.battle);
+    C.act(resumed, 'flee');
+    assert.ok(C.engage(resumed, key));
+    assert.equal(resumed.battle.enemy, newHP);
+  }
+});
+
 test('starter hand, seeded reshuffles, replayable three-way choice and workshop removal', () => {
   const s = C.fresh('山脊', [], 'ridge', 27);
   s.made.pick = 1;
-  Object.assign(s.bag, { bread: 3, iron: 4 });
+  // This seed now needs a heal after deliberately passing two turns.
+  Object.assign(s.bag, { bread: 4, iron: 4 });
   assert.equal(s.deck.length, 10);
   assert.deepEqual(C.availableCards(s), ['strike', 'guard', 'smash', 'bread']);
   C.scout(s, 'ridge');
@@ -83,6 +130,7 @@ test('starter hand, seeded reshuffles, replayable three-way choice and workshop 
     assert.ok(w.reward.options.every(id => C.availableCards(w).includes(id)));
   }
   assert.deepEqual(s.reward, roundtrip(twin).reward);
+  assert.equal(s.bag.bread, 2); // Travel and healing each consumed one.
   const old = [...s.reward.options];
   assert.equal(C.chooseReward(s, 'nova'), false);
   assert.equal(C.chooseReward(s, 'refresh'), true);
@@ -297,6 +345,27 @@ test('legacy combat and calamity migration, locked cards and tampered piles', ()
   vanilla.deck.push('meal');
   assert.throws(() => roundtrip(vanilla));
   assert.equal(C.canFight(vanilla, 'worm'), false);
+});
+
+test('ruins overload needs arrival, not calamity or rage, and reports the full iron gain', () => {
+  const s = C.fresh('灰烬', [], 'ruins', 12);
+  Object.assign(s.made, { shop: 1, sword: 1, shield: 1 });
+  Object.assign(s.bag, { bread: 4, coal: 2 });
+  assert.ok(C.scout(s, 'ruins'));
+  assert.equal(C.engage(s, 'keeper', true), false);
+  advance(s, 60);
+  assert.ok(C.engage(s, 'keeper'));
+  assert.deepEqual([s.battle.enemy, s.battle.armor], [48, 0]);
+  C.act(s, 'flee');
+  assert.ok(C.engage(s, 'keeper', true));
+  assert.deepEqual([s.battle.enemy, s.battle.armor, s.battle.rage, C.anger(s).unlocked], [48, 44, 0, false]);
+  const resumed = roundtrip(s);
+  let outcome;
+  for (let i = 0; i < 60 && resumed.battle; i++) outcome = step(C, resumed);
+  assert.equal(outcome.result, 'win');
+  assert.equal(outcome.loot.iron, 14);
+  assert.equal(count(resumed, 'iron'), outcome.loot.iron);
+  assert.equal(C.engage(resumed, 'keeper', true), false);
 });
 
 test('overload heat respects leftover energy, retreat and victory pay only once', () => {

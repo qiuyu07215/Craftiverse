@@ -33,7 +33,12 @@ for (const scenario of cases) for (const overload of C.foes[scenario[0]].overloa
   const key = scenario[0];
   const runs = Array.from({ length: 1024 }, (_, seed) => simulate(scenario, seed, true, overload));
   const won = runs.filter(r => r.win);
-  if (key === 'crab') assert.ok(runs.every(r => r.win && r.turns <= 3 && r.damage <= 8));
+  if (key === 'crab' || key === 'keeper')
+    assert.ok(runs.every(r => r.turns >= 2), key + ' fell on the opening turn');
+  if (key === 'crab') {
+    assert.ok(runs.every(r => r.win && r.turns <= 3 && r.damage <= 8));
+    assert.ok(runs.some(r => r.damage > 0) && runs.some(r => !r.damage), 'guarding should matter');
+  }
   if (key === 'keeper' && !overload) assert.ok(runs.every(r => r.win && r.damage <= 15));
   const hist = {};
   for (const r of won) hist[r.turns] = (hist[r.turns] || 0) + 1;

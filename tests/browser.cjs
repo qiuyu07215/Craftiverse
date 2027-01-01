@@ -105,6 +105,24 @@ async function touchOpening(browser, url) {
                        'batch:bread', 'adjust:max', 'confirmBatch:bread',
                        'tab:village', 'make:villager', 'job:lumber:-1', 'job:farmer:1']) await tap(act);
     assert.deepEqual(await page.evaluate(() => [s.jobs.farmer, CV.idle(s), s.gathered.wood]), [1, 0, 4]);
+    // The challenge must be discoverable on a phone before the workshop or any expansion.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await tap('tab:explore');
+    assert.match(await page.innerText('#content'), /岩壳蟹.*24/);
+    await tap('tripTab:overload');
+    const locked = await page.innerText('#content');
+    for (const detail of ['无需怒气', '铁匠工坊', '灰烬遗迹', '本世界未启用「灾厄」', '星辉祭坛'])
+      assert.ok(locked.includes(detail), detail);
+    assert.equal(await page.locator('[data-act^="overload:"]').count(), 0);
+    await tap('locate:shop');
+    assert.ok(await page.locator('[data-id="shop"]').isVisible());
+    await page.fill('#recipeSearch', '超载');
+    await tap('tripTab:overload');
+    assert.equal(await page.locator('.challenge').count(), 2);
+    await tap('view:bag');
+    await page.fill('#search', '超载挑战');
+    await tap('tripTab:overload');
+    assert.ok(await page.locator('.challenge').first().isVisible());
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -376,6 +394,7 @@ async function touchOpening(browser, url) {
     await click('tab:mods');
     await click('mod:calamity');
     for (const [i, key] of ['worm', 'titan', 'lord'].entries()) {
+      if (key === 'lord') assert.ok(await p.locator('[data-act="overload:lord"]').isEnabled());
       await click('engage:' + key);
       await snap('fight-' + key);
       for (let turn = 0; turn < 50; turn++) {
@@ -386,8 +405,15 @@ async function touchOpening(browser, url) {
       assert.equal(await p.evaluate(id => s.slain[id], key), true);
       await click('close');
       await click('tab:mods');
+      if (key === 'titan') {
+        await click('tripTab:overload');
+        await click('locate:astral');
+      }
       await click('make:' + ['tide', 'astral', 'relic'][i]);
     }
+    await click('tripTab:overload');
+    assert.match(await p.innerText('#content'), /已征服，无法再次挑战/);
+    assert.equal(await p.locator('[data-act="overload:lord"]').count(), 0);
     assert.equal(await p.evaluate(() => CV.villageRate(s)), 1.5);
     await click('tab:craft');
     await click('make:city');

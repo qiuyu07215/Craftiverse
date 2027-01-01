@@ -975,6 +975,8 @@ nav button.on {
 .handCard:disabled { color: #b7c6d5; border-top-color: var(--accent); }
 .handCard.curse:disabled { background: var(--surface); color: #f5dbff; }
 .handCard b { font-size: 14px; }
+.handCard:has(.held) { outline: 2px solid var(--gold); outline-offset: -2px; }
+.handCard .held { color: var(--gold); font-weight: 600; }
 .handCard .price {
   position: absolute;
   left: 2px;
@@ -1137,8 +1139,20 @@ aside {
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
-.overload button { flex-shrink: 0; background: #793d32; }
+.overload button, button.hot { flex-shrink: 0; background: #793d32; }
 .overload small { margin: 0; }
+.travel .grow .warn { display: inline-block; }
+#filters [data-act="tripTab:overload"]:not(.on) { color: #ffd1a5; }
+.challenge .route {
+  border-top: 1px solid var(--line);
+  margin-top: 9px;
+  padding-top: 7px;
+  font-size: 14px;
+  color: #cfdae4;
+}
+.challenge .route button.flat { color: var(--gold); }
+.challenge small { margin-top: 6px; }
+.encounter button[data-act="reserveCard"]:disabled { color: #bbcad8; }
 .rage:enabled { color: #fff1be; background: #a44229; border-color: #ffbe69; }
 .full {
   width: 100%;
@@ -1410,6 +1424,9 @@ dialog:has(.confetti) {
   }
 }
 @media (max-width: 365px) {
+  #filters:has([data-act="tripTab:overload"]) button {
+    padding-inline: 4px;
+  }
   .artActions {
     display: grid;
     grid-template-columns: 1fr 1fr;

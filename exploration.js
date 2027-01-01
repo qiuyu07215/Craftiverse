@@ -26,10 +26,10 @@ function createExploration({ has, count, change, afford }) {
     },
   };
   const foes = {
-    crab: { name: '岩壳蟹', zone: 'ridge', hp: 16, moves: [['夹击', 4], ['缩壳', 0], ['重钳', 9]] },
+    crab: { name: '岩壳蟹', zone: 'ridge', hp: 24, moves: [['夹击', 4], ['缩壳', 0], ['重钳', 9]] },
     keeper: {
       overload: { armor: 44, heat: 1, loot: { iron: 8 } },
-      name: '锻火卫兵', zone: 'ruins', hp: 32, moves: [['余火', 5], ['蓄力', 0], ['落锤', 14], ['横扫', 6]] },
+      name: '锻火卫兵', zone: 'ruins', hp: 48, moves: [['余火', 5], ['蓄力', 0], ['落锤', 14], ['横扫', 6]] },
     ray: { name: '巡空鳐', zone: 'sky', hp: 54, moves: [['风切', 7], ['滑翔', 0], ['俯冲', 16], ['摆尾', 8]] },
     bell: {
       name: '凋零钟主', zone: 'ruins', need: 'grid', cost: { echo: 2 }, loot: { chime: 1, gold: 12, iron: 24 },
@@ -88,16 +88,16 @@ function createExploration({ has, count, change, afford }) {
     s.trips++;
     return true;
   }
-  function tripLoot(s, risky = false) {
+  function tripLoot(s, risky = false, bonus = {}) {
     if (!s.trip || s.trip.left) return null;
     const zone = regions[s.trip.key];
     const loot = { ...zone.safe };
-    for (const bonus of [zone.events[s.trip.event][1], risky ? zone.extra : {}])
-      for (const [k, n] of Object.entries(bonus)) loot[k] = (loot[k] || 0) + n;
+    for (const drop of [zone.events[s.trip.event][1], risky ? zone.extra : {}, bonus])
+      for (const [k, n] of Object.entries(drop)) loot[k] = (loot[k] || 0) + n;
     return loot;
   }
-  function returnHome(s, won) {
-    const gain = tripLoot(s, won);
+  function returnHome(s, won, bonus) {
+    const gain = tripLoot(s, won, bonus);
     if (!gain || s.battle) return null;
     change(s, gain);
     s.visited[s.trip.key] = (s.visited[s.trip.key] || 0) + 1;
@@ -311,11 +311,11 @@ function createExploration({ has, count, change, afford }) {
     s.battle = null;
     if (result !== 'win') return { result };
     const bonus = f.overload ? foe.overload.loot : {};
-    change(s, bonus);
     if (!foe.cost) {
       offer(s);
-      return { result, loot: { ...returnHome(s, true), ...bonus } };
+      return { result, loot: returnHome(s, true, bonus) };
     }
+    change(s, bonus);
     change(s, foe.cost, -1);
     change(s, foe.loot);
     s.slain[f.key] = true;

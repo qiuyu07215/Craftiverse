@@ -2,6 +2,17 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const read = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
+const { version } = require('./package.json');
+const lock = require('./package-lock.json');
+if (lock.version !== version || lock.packages[''].version !== version)
+  throw Error('Update package.json and package-lock.json together before building');
+// Keep the source entry playable via file:// and invalidate cached scripts on Pages.
+const source = read('index.html');
+const index = source
+  .replace(/data-version="[^"]*"/, `data-version="${version}"`)
+  .replace(/((?:href|src)="[\w.-]+\.(?:js|css))(?:\?v=[\w.-]+)?"/g, `$1?v=${version}"`);
+if (!index.includes(`data-version="${version}"`)) throw Error('Missing game version in index.html');
+if (index !== source) fs.writeFileSync(path.join(__dirname, 'index.html'), index);
 const art = require('./icons.js')(require('./icon-registry.js'), require('./engine.js'));
 const images = {};
 for (const entry of art.entries) {
@@ -28,7 +39,7 @@ function script(filename) {
   }
   return '<script>\n' + source.replace(/<\/script/gi, '<\\/script') + '\n</script>';
 }
-const html = read('index.html')
+const html = index.replaceAll(`?v=${version}"`, '"')
   .replace(
     /<link\s+rel="stylesheet"\s+href="style.css"\s*\/?>/,
     () => '<style>\n' + read('style.css') + '\n</style>',
@@ -42,4 +53,4 @@ if (/<script src=|<link\s+rel="stylesheet"/.test(html)) throw Error('Unexpected 
 if (!html.includes('const IconRegistry =') || !html.includes(table))
   throw Error('Portable build is missing its icon assets');
 fs.writeFileSync(path.join(__dirname, 'Craftiverse.html'), html);
-console.log('Craftiverse.html', Buffer.byteLength(html), 'bytes,', Object.keys(images).length, 'icon files');
+console.log('Craftiverse.html v' + version, Buffer.byteLength(html), 'bytes,', Object.keys(images).length, 'icon files');

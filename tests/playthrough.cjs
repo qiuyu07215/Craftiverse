@@ -84,8 +84,14 @@ const { journey, opening } = require('./journey.cjs');
       }
     });
     await p.addScriptTag({ content: 'window.choose = ' + require('./strategy.cjs').choose.toString() });
-    const fight = async (key) => {
-      await click('engage:' + key);
+    const fight = async (key, overload = false) => {
+      await click((overload ? 'overload:' : 'engage:') + key);
+      if (overload) {
+        assert.match(await p.innerText('.encounter h2'), /超载 · 锻火卫兵/);
+        assert.match(await p.innerText('.vitals'), /48 \/ 48/);
+        assert.match(await p.innerText('.intent'), /敌护甲 44/);
+        assert.doesNotMatch(await p.innerText('.encounter'), /怒气/);
+      }
       for (let i = 0; i < 50; i++) {
         const action = await p.evaluate(() => window.choose(CV, s));
         if (!action) break;
@@ -104,6 +110,7 @@ const { journey, opening } = require('./journey.cjs');
         }
       }
       assert.equal(await p.locator('dialog h2').textContent(), '战斗胜利');
+      if (overload) assert.match(await p.innerText('dialog'), /铁锭 ×14/);
       await click('close');
       if (await p.evaluate(() => !!s.reward)) await click('reward:skip');
     };
@@ -111,10 +118,20 @@ const { journey, opening } = require('./journey.cjs');
     for (const [zone, guardian, boss, seconds] of [
       ['ridge', 'crab', '', 30], ['ruins', 'keeper', 'bell', 60], ['sky', 'ray', 'gale', 90],
     ]) {
-      await click('tripTab:map');
+      const overload = guardian === 'keeper';
+      await click(overload ? 'tripTab:overload' : 'tripTab:map');
       await click('scout:' + zone);
+      if (overload) {
+        assert.match(await p.innerText('#content'), /正在前往灰烬遗迹/);
+        assert.equal(await p.locator('[data-act="overload:keeper"]').count(), 0);
+      }
       await p.clock.fastForward(seconds * 1000);
-      await fight(guardian);
+      if (overload) {
+        await click('tripTab:map');
+        assert.ok(await p.locator('[data-act="overload:keeper"]').isEnabled());
+        await click('tripTab:overload');
+      }
+      await fight(guardian, overload);
       if (boss) {
         await click('tripTab:boss');
         await fight(boss);

@@ -1,6 +1,6 @@
 {
   "name": "craftiverse",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -12,7 +12,7 @@
     "art:check": "python tools/art/generate.py --check",
     "art:sheets": "python tools/art/sheets.py",
     "art:shots": "node tests/icon-ui.cjs --shots",
-    "verify": "npm run build && npm test && npm run test:browser"
+    "verify": "npm run build && npm test && npm run test:balance && npm run test:browser"
   },
   "devDependencies": {
     "playwright-core": "1.66.0"
